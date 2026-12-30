@@ -1,5 +1,5 @@
 use core::fmt;
-use core::ops::{Add, BitAnd, BitOr, BitOrAssign, BitXor, Sub};
+use core::ops::{Add, BitAnd, BitOr, BitOrAssign, BitXor, Not, Sub};
 
 pub const HIVE_COLS: u8 = 5;
 pub const HIVE_ROWS: u8 = 10;
@@ -15,9 +15,7 @@ pub enum ColumnStagger {
 }
 
 /// The active stagger used by Bee Swarm Simulator.
-/// Verify against an in-game screenshot:
-/// - If the leftmost column sits LOWER than the 2nd column -> OddUp
-/// - If the leftmost column sits HIGHER than the 2nd column -> EvenUp
+/// Confirmed from in-game hive screenshot: cols 2 and 4 are shifted UP -> OddUp.
 pub const BSS_STAGGER: ColumnStagger = ColumnStagger::OddUp;
 
 /// Axial hex coordinate (q = column left->right, r = slanted row).
@@ -290,6 +288,14 @@ impl BitXor for HiveMask {
     type Output = Self;
     fn bitxor(self, rhs: Self) -> Self {
         Self(self.0 ^ rhs.0)
+    }
+}
+
+impl Not for HiveMask {
+    type Output = Self;
+    fn not(self) -> Self {
+        // Mask to 50 hive bits so unused upper bits (50..64) always stay 0.
+        Self((!self.0) & Self::FULL.0)
     }
 }
 

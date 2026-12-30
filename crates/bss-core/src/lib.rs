@@ -3,6 +3,11 @@ pub mod combo;
 pub mod dsl;
 pub mod economy;
 pub mod hex;
+pub mod solver;
+
+pub use solver::{
+    CostBreakdown, PlacedCombo, SolveError, SolveRequest, SolveSolution, simulate_plan, solve,
+};
 
 pub use bee::{BeeColor, BeeId, BeeSlot, Hive, Mutation, Rarity};
 pub use combo::{ComboCatalog, ComboCell, ComboDef};
@@ -215,5 +220,177 @@ mod tests {
         let found = catalog.find_matches(&hive, BSS_STAGGER);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].0.id, "leafy_landmines");
+    }
+    #[test]
+    fn solver_finds_in_place_combo_at_zero_cost() {
+        let econ = EconomyData::load(data_path("economy.json")).unwrap();
+        let catalog = ComboCatalog::load(data_path("combos.json")).unwrap();
+        let leafy = catalog.by_id("leafy_landmines").unwrap();
+
+        let mut hive = Hive::empty();
+        hive.set(
+            Slot::from_col_row(1, 4).unwrap(),
+            Some(BeeSlot::new(BeeId::Bomber, false)),
+        );
+        hive.set(
+            Slot::from_col_row(1, 5).unwrap(),
+            Some(BeeSlot::new(BeeId::Looker, true)),
+        );
+        hive.set(
+            Slot::from_col_row(2, 5).unwrap(),
+            Some(BeeSlot::new(BeeId::Rascal, false)),
+        );
+
+        let sol = solve(&SolveRequest {
+            hive: &hive,
+            target_combos: vec![leafy],
+            locked_slots: HiveMask::EMPTY,
+            replaceable_slots: HiveMask::EMPTY,
+            budget: PlayerBudget::default(),
+            economy: &econ,
+            stagger: BSS_STAGGER,
+            max_nodes: None,
+        })
+        .expect("should solve in place");
+
+        assert_eq!(sol.cost.swaps_used, 0);
+        assert_eq!(sol.cost.expected_rj, 0.0);
+        assert!(sol.actions.is_empty());
+    }
+
+    #[test]
+    fn solver_chooses_rj_over_paid_swapper_and_swap_when_free() {
+        let econ = EconomyData::load(data_path("economy.json")).unwrap();
+        let catalog = ComboCatalog::load(data_path("combos.json")).unwrap();
+        let leafy = catalog.by_id("leafy_landmines").unwrap();
+
+        // Bomber and Looker swapped vertically -> 1 swap OR 2 cheap Rare rolls (~25.7 RJ).
+        let mut hive = Hive::empty();
+        let s_bm = Slot::from_col_row(1, 4).unwrap();
+        let s_lk = Slot::from_col_row(1, 5).unwrap();
+        let s_rs = Slot::from_col_row(2, 5).unwrap();
+        hive.set(s_bm, Some(BeeSlot::new(BeeId::Looker, false)));
+        hive.set(s_lk, Some(BeeSlot::new(BeeId::Bomber, false)));
+        hive.set(s_rs, Some(BeeSlot::new(BeeId::Rascal, false)));
+        let replaceable = hive.occupied_mask();
+
+        // With 0 free swappers (1 swapper = 5 tickets = 5B equiv >> 26M RJ): chooses RJ!
+        let sol_rj = solve(&SolveRequest {
+            hive: &hive,
+            target_combos: vec![leafy],
+            locked_slots: HiveMask::EMPTY,
+            replaceable_slots: replaceable,
+            budget: PlayerBudget::default(),
+            economy: &econ,
+            stagger: BSS_STAGGER,
+            max_nodes: None,
+        })
+        .unwrap();
+        assert_eq!(sol_rj.cost.swaps_used, 0);
+        assert!(sol_rj.cost.expected_rj > 20.0 && sol_rj.cost.expected_rj < 30.0);
+
+        let after_rj = simulate_plan(&hive, &sol_rj.actions, HiveMask::EMPTY, replaceable).unwrap();
+        assert!(leafy.matches_at(&after_rj, &sol_rj.placements[0].slots));
+
+        // With 1 free swapper (0 ticket cost!): chooses 1 swap, 0 RJ!
+        let sol_sw = solve(&SolveRequest {
+            hive: &hive,
+            target_combos: vec![leafy],
+            locked_slots: HiveMask::EMPTY,
+            replaceable_slots: replaceable,
+            budget: PlayerBudget {
+                free_swappers: 1,
+                ..Default::default()
+            },
+            economy: &econ,
+            stagger: BSS_STAGGER,
+            max_nodes: None,
+        })
+        .unwrap();
+        assert_eq!(sol_sw.cost.swaps_used, 1);
+        assert_eq!(sol_sw.cost.expected_rj, 0.0);
+
+        let after_sw = simulate_plan(&hive, &sol_sw.actions, HiveMask::EMPTY, replaceable).unwrap();
+        assert!(leafy.matches_at(&after_sw, &sol_sw.placements[0].slots));
+    }
+
+    #[test]
+    fn solver_rescues_protected_mythic_before_rolling() {
+        let econ = EconomyData::load(data_path("economy.json")).unwrap();
+        let catalog = ComboCatalog::load(data_path("combos.json")).unwrap();
+        let leafy = catalog.by_id("leafy_landmines").unwrap();
+
+        // Only 3 slots in the hive + 1 replaceable spare slot:
+        // s_bm holds a PROTECTED gifted Buoyant Mythic!
+        let mut hive = Hive::empty();
+        let s_bm = Slot::from_col_row(1, 4).unwrap();
+        let s_lk = Slot::from_col_row(1, 5).unwrap();
+        let s_rs = Slot::from_col_row(2, 5).unwrap();
+        let s_spare = Slot::from_col_row(0, 0).unwrap();
+
+        hive.set(s_bm, Some(BeeSlot::new(BeeId::Buoyant, true))); // PROTECTED
+        hive.set(s_lk, Some(BeeSlot::new(BeeId::Looker, false)));
+        hive.set(s_rs, Some(BeeSlot::new(BeeId::Rascal, false)));
+        hive.set(s_spare, Some(BeeSlot::new(BeeId::Hasty, false))); // REPLACEABLE
+
+        let replaceable = HiveMask::from_slot(s_spare);
+
+        let sol = solve(&SolveRequest {
+            hive: &hive,
+            target_combos: vec![leafy],
+            locked_slots: HiveMask::EMPTY,
+            replaceable_slots: replaceable,
+            budget: PlayerBudget::default(),
+            economy: &econ,
+            stagger: BSS_STAGGER,
+            max_nodes: None,
+        })
+        .expect("should rescue mythic and roll bomber");
+
+        assert_eq!(sol.cost.swaps_used, 1);
+        let after = simulate_plan(&hive, &sol.actions, HiveMask::EMPTY, replaceable)
+            .expect("simulation must preserve protected mythic");
+        assert!(leafy.matches_at(&after, &sol.placements[0].slots));
+        // Gifted Buoyant must still exist alive at s_spare!
+        assert_eq!(after.get(s_spare), Some(BeeSlot::new(BeeId::Buoyant, true)));
+    }
+
+    #[test]
+    fn solver_packs_two_non_overlapping_combos() {
+        let econ = EconomyData::load(data_path("economy.json")).unwrap();
+        let catalog = ComboCatalog::load(data_path("combos.json")).unwrap();
+        let leafy = catalog.by_id("leafy_landmines").unwrap();
+        let cool = catalog.by_id("explosively_cool").unwrap();
+
+        // Compact 4x3 block filled with replaceable bees.
+        let mut hive = Hive::empty();
+        for col in 0..4 {
+            for row in 0..3 {
+                let s = Slot::from_col_row(col, row).unwrap();
+                hive.set(s, Some(BeeSlot::new(BeeId::Brave, false)));
+            }
+        }
+        let replaceable = hive.occupied_mask();
+
+        let sol = solve(&SolveRequest {
+            hive: &hive,
+            target_combos: vec![leafy, cool],
+            locked_slots: HiveMask::EMPTY,
+            replaceable_slots: replaceable,
+            budget: PlayerBudget::default(),
+            economy: &econ,
+            stagger: BSS_STAGGER,
+            max_nodes: None,
+        })
+        .expect("should pack both combos without overlap");
+
+        assert_eq!(sol.placements.len(), 2);
+        assert!(!sol.placements[0].mask.intersects(sol.placements[1].mask));
+
+        let after = simulate_plan(&hive, &sol.actions, HiveMask::EMPTY, replaceable).unwrap();
+        for p in &sol.placements {
+            let def = catalog.by_id(&p.combo_id).unwrap();
+            assert!(def.matches_at(&after, &p.slots));
+        }
     }
 }
