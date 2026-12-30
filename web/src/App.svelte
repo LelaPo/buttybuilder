@@ -35,12 +35,12 @@
   // Edge index i connects vertex i -> (i+1)%6 on a flat-top hex (SVG y down).
   // Axial neighbor deltas (dq, dr) matching crates/bss-core/src/hex.rs (OddUp).
   const EDGE_NEIGHBORS: [number, number][] = [
-    [1, -1], // 0: bottom-right (SE)
-    [0, -1], // 1: bottom (S)
-    [-1, 0], // 2: bottom-left (SW)
-    [-1, 1], // 3: top-left (NW)
-    [0, 1],  // 4: top (N)
-    [1, 0]   // 5: top-right (NE)
+    [1, -1], // 0: SE
+    [0, -1], // 1: S
+    [-1, 0], // 2: SW
+    [-1, 1], // 3: NW
+    [0, 1],  // 4: N
+    [1, 0]   // 5: NE
   ];
 
   const RARITY_ORDER: Rarity[] = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Event'];
@@ -69,17 +69,22 @@
     Event: '#1c402c'
   };
 
+  // Exact 8 BSS hive-combo mutations with native in-game colors.
   const MUTATIONS = [
-    { code: '', label: 'Без мутации' },
-    { code: 'b', label: 'BAR' },
-    { code: 'a%', label: '% Atk' },
-    { code: 'a+', label: '+ Atk' },
-    { code: 'c%', label: '% Conv' },
-    { code: 'c+', label: '+ Conv' },
-    { code: 'g%', label: '% Gath' },
-    { code: 'g+', label: '+ Gath' },
-    { code: 'e', label: 'Energy' }
+    { code: '', label: 'Без мутации', color: '#ffffff' },
+    { code: 'b', label: 'Ability Rate', color: '#b8a5ed' },
+    { code: 'a', label: 'Attack', color: '#e83a36' },
+    { code: 'c', label: 'Convert Rate', color: '#feca41' },
+    { code: 'cc', label: 'Critical Chance', color: '#47cf72' },
+    { code: 'e', label: 'Energy', color: '#ac8c58' },
+    { code: 'g', label: 'Gather Amount', color: '#ceff80' },
+    { code: 'ic', label: 'Instant Conv', color: '#f3fe1e' },
+    { code: 'ms', label: 'Movespeed', color: '#4fb8f0' }
   ];
+
+  const MUT_MAP = new Map(MUTATIONS.map((m) => [m.code, m]));
+
+  type ComboFilter = 'all' | 'selected' | 'plain' | 'gifted' | 'mutation';
 
   interface HexCellView {
     key: string;
@@ -93,6 +98,7 @@
     bs: BeeSlot | null;
     fill: string;
     img: string | null;
+    mutColor: string;
     isLocked: boolean;
     isRep: boolean;
     isMustRm: boolean;
@@ -122,6 +128,11 @@
     meta: ComboMeta;
     miniCells: MiniHexItem[];
     viewBox: string;
+    reqMut: string | null;
+    reqMutColor: string;
+    reqMutLabel: string;
+    hasGifted: boolean;
+    searchText: string;
   }
 
   let meta = $state<MetaResponse | null>(null);
@@ -152,6 +163,8 @@
   let desiredCount = $state(1);
   let desiredBees = $state<DesiredBeeInput[]>([]);
 
+  let comboSearch = $state('');
+  let comboFilter = $state<ComboFilter>('all');
   let selectedCombos = $state<Set<string>>(new Set(['leafy_landmines', 'explosively_cool']));
   let freeSwappers = $state(0);
   let shopBought = $state(0);
@@ -204,6 +217,11 @@
     brokenIcons = next;
   }
 
+  function mutColor(code: string | null | undefined): string {
+    if (!code) return '#ffffff';
+    return MUT_MAP.get(code)?.color ?? '#6ef2ff';
+  }
+
   function slotFill(bs: BeeSlot | null): string {
     if (!bs) return '#1a202c';
     const info = beeMap.get(bs.bee);
@@ -230,7 +248,6 @@
     solveResult ? solveResult.placements : scanMatches
   );
 
-  // Build all 50 hex cell view-models reactively (eliminates `{@const}` warnings).
   let hexCells = $derived.by((): HexCellView[] => {
     const out: HexCellView[] = [];
     for (let i = 0; i < HIVE_ROWS; i++) {
@@ -251,6 +268,7 @@
           bs,
           fill: slotFill(bs),
           img: bs ? iconUrl(bs.bee, bs.gifted) : null,
+          mutColor: mutColor(bs?.mutation),
           isLocked: locked.has(key),
           isRep: replaceable.has(key),
           isMustRm: mustRemove.has(key),
@@ -263,7 +281,6 @@
     return out;
   });
 
-  // Compute continuous OUTER perimeter segments for each combo polyhex (no inner seams!).
   let comboOutlines = $derived.by((): OutlineSegment[] => {
     const segs: OutlineSegment[] = [];
     displayedCombos.forEach((combo, idx) => {
@@ -344,11 +361,34 @@
         gifted: cell.gifted,
         img: iconUrl(cell.bee, cell.gifted) ?? `/bees/${cell.bee}.png`
       }));
+      const reqMut = c.cells.find((cell) => cell.mutation)?.mutation ?? null;
+      const hasGifted = c.cells.some((cell) => cell.gifted);
+      const beeNames = c.cells
+        .map((cell) => `${cell.bee} ${shortBeeName(cell.bee)}`)
+        .join(' ');
+      const mutInfo = reqMut ? MUT_MAP.get(reqMut) : undefined;
       return {
         meta: c,
         miniCells,
-        viewBox: `${minX.toFixed(1)} ${minY.toFixed(1)} ${(maxX - minX).toFixed(1)} ${(maxY - minY).toFixed(1)}`
+        viewBox: `${minX.toFixed(1)} ${minY.toFixed(1)} ${(maxX - minX).toFixed(1)} ${(maxY - minY).toFixed(1)}`,
+        reqMut,
+        reqMutColor: mutInfo?.color ?? '#6ef2ff',
+        reqMutLabel: mutInfo?.label ?? (reqMut ?? ''),
+        hasGifted,
+        searchText: `${c.name} ${c.id} ${c.bonus} ${c.reward} ${beeNames} ${mutInfo?.label ?? ''}`.toLowerCase()
       };
+    });
+  });
+
+  let filteredComboViews = $derived.by((): ComboView[] => {
+    const q = comboSearch.trim().toLowerCase();
+    return comboViews.filter((cv) => {
+      if (comboFilter === 'selected' && !selectedCombos.has(cv.meta.id)) return false;
+      if (comboFilter === 'plain' && (cv.hasGifted || cv.reqMut)) return false;
+      if (comboFilter === 'gifted' && !cv.hasGifted) return false;
+      if (comboFilter === 'mutation' && !cv.reqMut) return false;
+      if (q && !cv.searchText.includes(q)) return false;
+      return true;
     });
   });
 
@@ -719,7 +759,6 @@
             {/each}
           </defs>
 
-          <!-- Clean vertical hive backing plate -->
           <rect
             x="10"
             y="8"
@@ -731,14 +770,12 @@
             stroke-width="1.5"
           />
 
-          <!-- Hex cells -->
           {#each hexCells as cell (cell.key)}
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <g class="hex-cell" onclick={() => onHexClick(cell.col, cell.row)}>
               <title>{cell.key}{cell.bs ? ` · ${shortBeeName(cell.bs.bee)}${cell.bs.gifted ? ' (Gifted)' : ''}` : ''}</title>
 
-              <!-- Honeycomb slot base + native gifted rim -->
               <polygon
                 points={cell.innerPts}
                 fill={cell.fill}
@@ -747,7 +784,6 @@
                 stroke-linejoin="round"
               />
 
-              <!-- Full-bleed hex-clipped bee portrait -->
               {#if cell.bs}
                 {#if cell.img}
                   <image
@@ -773,7 +809,6 @@
                   </text>
                 {/if}
 
-                <!-- Subtle tint only for marked removal -->
                 {#if cell.isMustRm}
                   <polygon
                     points={cell.clipPts}
@@ -782,7 +817,6 @@
                   />
                 {/if}
 
-                <!-- Native-style level badge -->
                 {#if cell.bs.level != null}
                   <text
                     x={cell.cx - 17}
@@ -793,7 +827,7 @@
                     stroke="#0d1016"
                     stroke-width="3"
                     paint-order="stroke"
-                    fill={cell.bs.mutation ? '#6ef2ff' : '#ffffff'}
+                    fill={cell.bs.mutation ? cell.mutColor : '#ffffff'}
                   >
                     {cell.bs.level}
                   </text>
@@ -809,7 +843,7 @@
                     stroke="#0d1016"
                     stroke-width="2.5"
                     paint-order="stroke"
-                    fill="#6ef2ff"
+                    fill={cell.mutColor}
                   >
                     #{cell.bs.mutation}
                   </text>
@@ -826,7 +860,6 @@
                 </text>
               {/if}
 
-              <!-- Clean corner status badges (no messy dashed rings!) -->
               {#if cell.isLocked}
                 <circle cx={cell.cx + 16} cy={cell.cy - 13} r="7" fill="#d9384a" stroke="#0d1016" stroke-width="1.5" />
                 <text x={cell.cx + 16} y={cell.cy - 10} text-anchor="middle" font-size="8" font-weight="800" fill="#fff">L</text>
@@ -837,7 +870,6 @@
                 <circle cx={cell.cx + 17} cy={cell.cy - 14} r="4.2" fill="#36c982" stroke="#0d1016" stroke-width="1.5" />
               {/if}
 
-              <!-- Playback highlight for active RJ / MT step -->
               {#if cell.isRollTarget || cell.isMutTarget}
                 <polygon
                   points={cell.outerPts}
@@ -848,7 +880,6 @@
                 />
               {/if}
 
-              <!-- Subtle hover rim -->
               <polygon
                 class="hex-hover"
                 points={cell.innerPts}
@@ -859,7 +890,6 @@
             </g>
           {/each}
 
-          <!-- Continuous outer combo borders (culled shared edges) -->
           {#each comboOutlines as seg}
             <line
               x1={seg.x1}
@@ -873,7 +903,6 @@
             />
           {/each}
 
-          <!-- Active swap arrow -->
           {#if activeArrow}
             <line
               x1={activeArrow.x1}
@@ -934,7 +963,6 @@
 
       {#if tab === 'bees'}
         <div class="panel-body">
-          <!-- Brush modifiers -->
           <div class="chip-bar">
             <button
               class={brushBee === '.' ? 'active' : ''}
@@ -964,7 +992,6 @@
             />
           </div>
 
-          <!-- Search + rarity filter -->
           <div class="row">
             <input
               class="search-input"
@@ -990,7 +1017,6 @@
             </div>
           </div>
 
-          <!-- Visual bee picker with real icons -->
           <div class="bee-grid">
             {#each filteredBees as b (b.code)}
               <button
@@ -1095,13 +1121,55 @@
             {/if}
           </div>
 
-          <!-- Combos with mini SVG hex shape previews -->
+          <!-- All 204 Combos with instant search & filters -->
           <div>
             <div class="section-head">
-              <span>Комбо ({comboViews.length})</span>
+              <span>Комбо ({filteredComboViews.length} / {comboViews.length})</span>
             </div>
-            <div class="combo-grid">
-              {#each comboViews as cv (cv.meta.id)}
+
+            <div class="row" style="margin-bottom: 8px;">
+              <input
+                class="search-input"
+                type="search"
+                placeholder="Поиск комбо, бонуса или пчелы..."
+                bind:value={comboSearch}
+              />
+              <div class="filter-pills">
+                <button
+                  class={comboFilter === 'all' ? 'filter-pill active' : 'filter-pill'}
+                  onclick={() => (comboFilter = 'all')}
+                >
+                  Все
+                </button>
+                <button
+                  class={comboFilter === 'selected' ? 'filter-pill active' : 'filter-pill'}
+                  onclick={() => (comboFilter = 'selected')}
+                >
+                  Выбраны
+                </button>
+                <button
+                  class={comboFilter === 'plain' ? 'filter-pill active' : 'filter-pill'}
+                  onclick={() => (comboFilter = 'plain')}
+                >
+                  Без мут.
+                </button>
+                <button
+                  class={comboFilter === 'gifted' ? 'filter-pill active' : 'filter-pill'}
+                  onclick={() => (comboFilter = 'gifted')}
+                >
+                  Gifted
+                </button>
+                <button
+                  class={comboFilter === 'mutation' ? 'filter-pill active' : 'filter-pill'}
+                  onclick={() => (comboFilter = 'mutation')}
+                >
+                  Мут.
+                </button>
+              </div>
+            </div>
+
+            <div class="combo-grid" style="max-height: 360px; overflow-y: auto; padding-right: 4px;">
+              {#each filteredComboViews as cv (cv.meta.id)}
                 <button
                   class={selectedCombos.has(cv.meta.id) ? 'combo-card selected' : 'combo-card'}
                   onclick={() => toggleCombo(cv.meta.id)}
@@ -1132,8 +1200,22 @@
                       />
                     {/each}
                   </svg>
-                  <div style="min-width: 0;">
-                    <div class="combo-title">{cv.meta.name}</div>
+                  <div style="min-width: 0; flex: 1;">
+                    <div class="combo-title" style="display: flex; align-items: center; gap: 5px; flex-wrap: wrap;">
+                      <span>{cv.meta.name}</span>
+                      {#if cv.hasGifted}
+                        <span style="color: #f4c430; font-size: 11px;" title="Требуются Gifted">★</span>
+                      {/if}
+                      {#if cv.reqMut}
+                        <span
+                          class="mono"
+                          title={cv.reqMutLabel}
+                          style={`font-size: 10px; padding: 0 4px; border-radius: 4px; border: 1px solid ${cv.reqMutColor}; color: ${cv.reqMutColor};`}
+                        >
+                          #{cv.reqMut}
+                        </span>
+                      {/if}
+                    </div>
                     {#if cv.meta.bonus}
                       <div class="combo-bonus">{cv.meta.bonus}</div>
                     {/if}
