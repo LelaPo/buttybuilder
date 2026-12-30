@@ -1,9 +1,13 @@
 pub mod bee;
+pub mod combo;
 pub mod dsl;
+pub mod economy;
 pub mod hex;
 
 pub use bee::{BeeColor, BeeId, BeeSlot, Hive, Mutation, Rarity};
+pub use combo::{ComboCatalog, ComboCell, ComboDef};
 pub use dsl::{Action, DslError, decode_hive, decode_plan, encode_hive, encode_plan, parse_slot};
+pub use economy::{DataError, EconomyData, PlayerBudget, RarityOdds, SwapperShopCurve};
 pub use hex::{
     Axial, BSS_STAGGER, ColumnStagger, Dir, HIVE_COLS, HIVE_ROWS, HIVE_SLOTS, HiveMask, Slot,
     shape_placements,
@@ -12,6 +16,15 @@ pub use hex::{
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
+
+    fn data_path(name: &str) -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("data")
+            .join(name)
+    }
 
     #[test]
     fn slot_axial_round_trip() {
@@ -145,5 +158,62 @@ mod tests {
         let text = encode_plan(&actions);
         let decoded = decode_plan(&text).expect("valid plan");
         assert_eq!(decoded, actions);
+    }
+
+    #[test]
+    fn economy_data_loads_and_matches_bss_odds() {
+        let econ = EconomyData::load(data_path("economy.json")).expect("valid economy.json");
+        assert!(econ.expected_rj(BeeId::Basic, false).is_none());
+        assert!(econ.expected_rj(BeeId::Tabby, false).is_none());
+
+        let rj_music = econ.expected_rj(BeeId::Music, false).unwrap();
+        assert!((rj_music - (8.0 / 0.03)).abs() < 1e-6);
+
+        let rj_buoyant = econ.expected_rj(BeeId::Buoyant, false).unwrap();
+        assert!((rj_buoyant - 150_000.0).abs() < 1e-3);
+
+        let rj_gifted_buoyant = econ.expected_rj(BeeId::Buoyant, true).unwrap();
+        assert!((rj_gifted_buoyant - 37_500_000.0).abs() < 1.0);
+
+        // First 3 shop swappers: 5 + 10 + 15 = 30 tickets; with 1 free swapper: 5 + 10 = 15
+        let b0 = PlayerBudget::default();
+        let b1 = PlayerBudget {
+            free_swappers: 1,
+            ..Default::default()
+        };
+        assert_eq!(econ.swappers_ticket_cost(3, b0), 30);
+        assert_eq!(econ.swappers_ticket_cost(3, b1), 15);
+    }
+
+    #[test]
+    fn combo_catalog_loads_and_detects_leafy_landmines() {
+        let catalog = ComboCatalog::load(data_path("combos.json")).expect("valid combos.json");
+        assert_eq!(catalog.combos.len(), 7);
+
+        let leafy = catalog.by_id("leafy_landmines").unwrap();
+        assert_eq!(leafy.placements(BSS_STAGGER).len(), 36);
+
+        let cool = catalog.by_id("explosively_cool").unwrap();
+        assert_eq!(cool.placements(BSS_STAGGER).len(), 28);
+
+        // Place Leafy Landmines at anchor c2r5 (OddUp):
+        // Bomber=(1,4), Looker=(1,5), Rascal=(2,5)
+        let mut hive = Hive::empty();
+        hive.set(
+            Slot::from_col_row(1, 4).unwrap(),
+            Some(BeeSlot::new(BeeId::Bomber, false)),
+        );
+        hive.set(
+            Slot::from_col_row(1, 5).unwrap(),
+            Some(BeeSlot::new(BeeId::Looker, true)), // gifted satisfies normal!
+        );
+        hive.set(
+            Slot::from_col_row(2, 5).unwrap(),
+            Some(BeeSlot::new(BeeId::Rascal, false)),
+        );
+
+        let found = catalog.find_matches(&hive, BSS_STAGGER);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].0.id, "leafy_landmines");
     }
 }

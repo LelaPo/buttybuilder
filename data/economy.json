@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "rj_honey_cost": 1000000,
+  "ticket_honey_equiv": 1000000000,
+  "rarity_odds": {
+    "rare": 0.69996,
+    "epic": 0.27,
+    "legendary": 0.03,
+    "mythic": 0.00004
+  },
+  "gifted_chance": 0.004,
+  "mutation_chance": 0.0002,
+  "radioactive_mutation_chance": 0.01,
+  "swapper_shop": {
+    "initial_ticket_cost": 5,
+    "step_ticket_cost": 5,
+    "max_ticket_cost": 100
+  }
+}

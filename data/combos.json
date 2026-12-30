@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "checked_date": "2026-12-30",
+  "combos": [
+    {
+      "id": "leafy_landmines",
+      "name": "Leafy Landmines",
+      "tags": ["quest", "beesmas2026"],
+      "bonus": "Leaves lob Buzz Bomb+",
+      "reward": "3 Jelly Beans",
+      "cells": [
+        { "q": 0, "r": 0, "bee": "BM", "gifted": false, "mutation": null },
+        { "q": 0, "r": 1, "bee": "LK", "gifted": false, "mutation": null },
+        { "q": 1, "r": 0, "bee": "RS", "gifted": false, "mutation": null }
+      ]
+    },
+    {
+      "id": "mischief_maker",
+      "name": "Mischief Maker",
+      "tags": ["quest", "beesmas2026"],
+      "bonus": "",
+      "reward": "",
+      "cells": [
+        { "q": 0, "r": 0, "bee": "RS", "gifted": false, "mutation": null },
+        { "q": 0, "r": 1, "bee": "RS", "gifted": false, "mutation": null },
+        { "q": 1, "r": 0, "bee": "RS", "gifted": false, "mutation": null }
+      ]
+    },
+    {
+      "id": "red_team_go",
+      "name": "Red Team Go!",
+      "tags": ["quest", "beesmas2026"],
+      "bonus": "",
+      "reward": "",
+      "cells": [
+        { "q": 0, "r": 0, "bee": "RA", "gifted": false, "mutation": null },
+        { "q": 1, "r": -1, "bee": "RS", "gifted": false, "mutation": null },
+        { "q": 2, "r": -1, "bee": "RL", "gifted": false, "mutation": null }
+      ]
+    },
+    {
+      "id": "blue_team_go",
+      "name": "Blue Team Go!",
+      "tags": ["quest", "beesmas2026"],
+      "bonus": "",
+      "reward": "",
+      "cells": [
+        { "q": 0, "r": 0, "bee": "BK", "gifted": false, "mutation": null },
+        { "q": 1, "r": 0, "bee": "BU", "gifted": false, "mutation": null },
+        { "q": 2, "r": -1, "bee": "CO", "gifted": false, "mutation": null }
+      ]
+    },
+    {
+      "id": "explosively_cool",
+      "name": "Explosively Cool",
+      "tags": ["quest", "beesmas2026"],
+      "bonus": "+10% chance for Blue Boost to lob Buzz Bomb",
+      "reward": "2 Blue Extracts",
+      "cells": [
+        { "q": 0, "r": 0, "bee": "CO", "gifted": false, "mutation": null },
+        { "q": 1, "r": -1, "bee": "BM", "gifted": false, "mutation": null },
+        { "q": 2, "r": -1, "bee": "CO", "gifted": false, "mutation": null }
+      ]
+    },
+    {
+      "id": "the_handsome",
+      "name": "The Handsome",
+      "tags": ["quest", "beesmas2026"],
+      "bonus": "",
+      "reward": "",
+      "cells": [
+        { "q": 0, "r": 0, "bee": "HN", "gifted": false, "mutation": null },
+        { "q": 1, "r": -1, "bee": "HN", "gifted": false, "mutation": null },
+        { "q": 2, "r": -2, "bee": "HN", "gifted": false, "mutation": null }
+      ]
+    },
+    {
+      "id": "goo_unit",
+      "name": "Goo Unit",
+      "tags": ["quest", "beesmas2026"],
+      "bonus": "",
+      "reward": "",
+      "cells": [
+        { "q": 0, "r": 0, "bee": "HN", "gifted": false, "mutation": null },
+        { "q": 1, "r": 0, "bee": "BR", "gifted": false, "mutation": null },
+        { "q": 2, "r": 0, "bee": "GM", "gifted": false, "mutation": null }
+      ]
+    }
+  ]
+}
