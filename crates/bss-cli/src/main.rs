@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 use std::process;
 
 use bss_core::{
-    Action, BSS_STAGGER, BeeId, ComboCatalog, EconomyData, HiveMask, PlayerBudget, SolveRequest,
-    decode_hive, decode_plan, encode_hive, parse_slot, simulate_plan, solve,
+    Action, BSS_STAGGER, BeeId, ComboCatalog, DesiredBee, EconomyData, HiveMask, PlayerBudget,
+    SolveRequest, decode_hive, decode_plan, encode_hive, parse_slot, simulate_plan, solve,
 };
 use serde_json::json;
 
@@ -47,9 +47,14 @@ Usage:
   bss-cli bees [--data DIR]
   bss-cli combos [--data DIR]
   bss-cli scan --hive <H1:...> [--data DIR] [--format dsl|human|json]
-  bss-cli solve --hive <H1:...> --combos <id1,id2> [options]
+  bss-cli solve --hive <H1:...> [goal flags] [options]
   bss-cli verify --hive <H1:...> (--plan <DSL> | --plan-file <PATH>) [options]
   bss-cli stdio [--data DIR]
+
+Goal flags (at least one required for solve):
+  --combos <id1,id2>      Non-overlapping combos to build
+  --bees <MU:2,TD*:1>     Minimum bee counts in final hive (<CODE>[*]:<COUNT>)
+  --remove <c1r1,c2r2>    Slots whose original bees must NOT survive
 
 Solve/verify options:
   --data <DIR>            Directory with economy.json & combos.json (default: data)
@@ -101,6 +106,29 @@ fn parse_slot_mask(raw: Option<&str>) -> Result<HiveMask, String> {
         mask |= HiveMask::from_slot(slot);
     }
     Ok(mask)
+}
+
+fn parse_desired_bees(raw: Option<&str>) -> Result<Vec<DesiredBee>, String> {
+    let Some(s) = raw else {
+        return Ok(vec![]);
+    };
+    let mut out = Vec::new();
+    for part in s.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+        let (bee_str, count_str) = match part.split_once(':') {
+            Some((b, c)) => (b.trim(), c.trim()),
+            None => (part, "1"),
+        };
+        let (code, gifted) = match bee_str.strip_suffix('*') {
+            Some(c) => (c, true),
+            None => (bee_str, false),
+        };
+        let bee = BeeId::from_code(code).ok_or_else(|| format!("unknown bee code '{code}'"))?;
+        let min_count: u8 = count_str
+            .parse()
+            .map_err(|_| format!("invalid bee count '{count_str}' in '{part}'"))?;
+        out.push(DesiredBee::new(bee, gifted, min_count));
+    }
+    Ok(out)
 }
 
 fn fmt_honey(value: f64) -> String {
@@ -158,7 +186,12 @@ fn cmd_combos(args: &[String]) -> Result<(), String> {
             .iter()
             .map(|cell| {
                 let star = if cell.gifted { "*" } else { "" };
-                format!("{}{star}@({},{})", cell.bee.code(), cell.offset.q, cell.offset.r)
+                format!(
+                    "{}{star}@({},{})",
+                    cell.bee.code(),
+                    cell.offset.q,
+                    cell.offset.r
+                )
             })
             .collect::<Vec<_>>()
             .join(" ");
@@ -232,23 +265,27 @@ fn cmd_solve(args: &[String]) -> Result<(), String> {
     let dir = data_dir(args);
     let (econ, catalog) = load_data(&dir)?;
     let hive_str = flag_value(args, "--hive").ok_or("missing --hive <H1:...>")?;
-    let combos_str = flag_value(args, "--combos").ok_or("missing --combos <id1,id2>")?;
     let format = flag_value(args, "--format").unwrap_or("dsl");
 
     let hive = decode_hive(hive_str).map_err(|e| e.to_string())?;
     let locked = parse_slot_mask(flag_value(args, "--lock"))?;
+    let must_remove = parse_slot_mask(flag_value(args, "--remove"))? & !locked & hive.occupied_mask();
     let replaceable = if has_flag(args, "--replace-all") {
         hive.occupied_mask() & !locked
     } else {
         parse_slot_mask(flag_value(args, "--replace"))? & !locked
     };
+    let effective_replaceable = (replaceable | must_remove) & !locked;
+    let desired_bees = parse_desired_bees(flag_value(args, "--bees"))?;
 
     let mut targets = Vec::new();
-    for id in combos_str.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-        let def = catalog
-            .by_id(id)
-            .ok_or_else(|| format!("unknown combo id '{id}'"))?;
-        targets.push(def);
+    if let Some(combos_str) = flag_value(args, "--combos") {
+        for id in combos_str.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+            let def = catalog
+                .by_id(id)
+                .ok_or_else(|| format!("unknown combo id '{id}'"))?;
+            targets.push(def);
+        }
     }
 
     let free_swappers: u64 = flag_value(args, "--free-swappers")
@@ -274,20 +311,20 @@ fn cmd_solve(args: &[String]) -> Result<(), String> {
 
     let sol = solve(&SolveRequest {
         hive: &hive,
-        target_combos: targets.clone(),
+        target_combos: targets,
+        desired_bees,
         locked_slots: locked,
         replaceable_slots: replaceable,
+        must_remove_slots: must_remove,
         budget,
         economy: &econ,
         stagger: BSS_STAGGER,
         max_nodes,
-        desired_bees: vec![],
-        must_remove_slots: HiveMask::EMPTY,
     })
     .map_err(|e| e.to_string())?;
 
     // Mandatory safety verification before outputting any plan.
-    let after = simulate_plan(&hive, &sol.actions, locked, replaceable)
+    let after = simulate_plan(&hive, &sol.actions, locked, effective_replaceable)
         .map_err(|e| format!("INTERNAL VERIFY FAILED: {e}"))?;
     for p in &sol.placements {
         let def = catalog.by_id(&p.combo_id).unwrap();
@@ -324,6 +361,15 @@ fn cmd_solve(args: &[String]) -> Result<(), String> {
             for act in &sol.actions {
                 println!("{}", act.encode());
             }
+            if !sol.remaining_removals.is_empty() {
+                let rem = sol
+                    .remaining_removals
+                    .iter()
+                    .map(|s| s.to_string())
+                    .collect::<Vec<_>>()
+                    .join(",");
+                println!("REM {rem}");
+            }
             println!("AFTER {after_dsl}");
         }
         "human" => {
@@ -340,15 +386,17 @@ fn cmd_solve(args: &[String]) -> Result<(), String> {
             if sol.cost.mutations_needed > 0 {
                 println!("Mutations required: {}", sol.cost.mutations_needed);
             }
-            println!("\nPlaced combos:");
-            for p in &sol.placements {
-                let slots = p
-                    .slots
-                    .iter()
-                    .map(|s| s.to_string())
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                println!("  - {} ({}): [{}]", p.combo_name, p.combo_id, slots);
+            if !sol.placements.is_empty() {
+                println!("\nPlaced combos:");
+                for p in &sol.placements {
+                    let slots = p
+                        .slots
+                        .iter()
+                        .map(|s| s.to_string())
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    println!("  - {} ({}): [{}]", p.combo_name, p.combo_id, slots);
+                }
             }
             println!("\nSteps ({}):", sol.actions.len());
             if sol.actions.is_empty() {
@@ -357,6 +405,15 @@ fn cmd_solve(args: &[String]) -> Result<(), String> {
                 for (i, act) in sol.actions.iter().enumerate() {
                     println!("  {:>2}. {}", i + 1, describe_action(act));
                 }
+            }
+            if !sol.remaining_removals.is_empty() {
+                let rem = sol
+                    .remaining_removals
+                    .iter()
+                    .map(|s| s.to_string())
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                println!("\nRemaining slots marked for removal: [{rem}]");
             }
             println!("\nAfter: {after_dsl}");
         }
@@ -379,6 +436,7 @@ fn cmd_solve(args: &[String]) -> Result<(), String> {
                     "slots": p.slots.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
                 })).collect::<Vec<_>>(),
                 "actions": sol.actions.iter().map(Action::encode).collect::<Vec<_>>(),
+                "remaining_removals": sol.remaining_removals.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
                 "after_hive": after_dsl,
             });
             println!(
@@ -426,13 +484,15 @@ fn cmd_verify(args: &[String]) -> Result<(), String> {
     let hive = decode_hive(hive_str).map_err(|e| e.to_string())?;
     let actions = decode_plan(&plan_text).map_err(|e| e.to_string())?;
     let locked = parse_slot_mask(flag_value(args, "--lock"))?;
+    let must_remove = parse_slot_mask(flag_value(args, "--remove"))? & !locked & hive.occupied_mask();
     let replaceable = if has_flag(args, "--replace-all") {
         hive.occupied_mask() & !locked
     } else {
         parse_slot_mask(flag_value(args, "--replace"))? & !locked
     };
+    let effective_replaceable = (replaceable | must_remove) & !locked;
 
-    let after = simulate_plan(&hive, &actions, locked, replaceable)?;
+    let after = simulate_plan(&hive, &actions, locked, effective_replaceable)?;
     let matched = catalog.find_matches(&after, BSS_STAGGER);
 
     println!("OK verified steps={}", actions.len());
@@ -452,7 +512,7 @@ fn cmd_stdio(args: &[String]) -> Result<(), String> {
     let dir = data_dir(args);
     let stdin = io::stdin();
     let mut stdout = io::stdout();
-    writeln!(stdout, "READY buttybuilder/0.1").map_err(|e| e.to_string())?;
+    writeln!(stdout, "READY buttybuilder/0.2").map_err(|e| e.to_string())?;
     stdout.flush().map_err(|e| e.to_string())?;
 
     for line in stdin.lock().lines() {

@@ -9,8 +9,8 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use bss_core::{
-    Action, BSS_STAGGER, BeeId, ComboCatalog, EconomyData, HiveMask, PlayerBudget, SolveRequest,
-    decode_hive, decode_plan, encode_hive, parse_slot, simulate_plan, solve,
+    Action, BSS_STAGGER, BeeId, ComboCatalog, DesiredBee, EconomyData, HiveMask, PlayerBudget,
+    SolveRequest, decode_hive, decode_plan, encode_hive, parse_slot, simulate_plan, solve,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -181,13 +181,26 @@ async fn post_scan(
 }
 
 #[derive(Deserialize)]
+struct DesiredBeeDto {
+    bee: String,
+    #[serde(default)]
+    gifted: bool,
+    min_count: u8,
+}
+
+#[derive(Deserialize)]
 struct SolveApiRequest {
     hive_dsl: String,
+    #[serde(default)]
     combo_ids: Vec<String>,
+    #[serde(default)]
+    desired_bees: Vec<DesiredBeeDto>,
     #[serde(default)]
     locked_slots: Vec<String>,
     #[serde(default)]
     replaceable_slots: Vec<String>,
+    #[serde(default)]
+    must_remove_slots: Vec<String>,
     #[serde(default)]
     replace_all_unlocked: bool,
     #[serde(default)]
@@ -286,6 +299,10 @@ async fn post_solve(
         Ok(m) => m,
         Err(e) => return bad_request(e),
     };
+    let must_remove = match parse_slots_mask(&req.must_remove_slots) {
+        Ok(m) => m & !locked & hive.occupied_mask(),
+        Err(e) => return bad_request(e),
+    };
     let replaceable = if req.replace_all_unlocked {
         hive.occupied_mask() & !locked
     } else {
@@ -294,6 +311,15 @@ async fn post_solve(
             Err(e) => return bad_request(e),
         }
     };
+    let effective_replaceable = (replaceable | must_remove) & !locked;
+
+    let mut desired_bees = Vec::with_capacity(req.desired_bees.len());
+    for dto in req.desired_bees {
+        let Some(bee) = BeeId::from_code(dto.bee.trim()) else {
+            return bad_request(format!("unknown bee code '{}'", dto.bee));
+        };
+        desired_bees.push(DesiredBee::new(bee, dto.gifted, dto.min_count));
+    }
 
     let budget = PlayerBudget {
         free_swappers: req.free_swappers,
@@ -318,21 +344,21 @@ async fn post_solve(
         let sol = solve(&SolveRequest {
             hive: &hive,
             target_combos: targets,
+            desired_bees,
             locked_slots: locked,
             replaceable_slots: replaceable,
+            must_remove_slots: must_remove,
             budget,
             economy: &state_bg.economy,
             stagger: BSS_STAGGER,
             max_nodes,
-            desired_bees: vec![],
-            must_remove_slots: HiveMask::EMPTY,
         })
         .map_err(|e| e.to_string())?;
 
-        let after = simulate_plan(&hive, &sol.actions, locked, replaceable)
+        let after = simulate_plan(&hive, &sol.actions, locked, effective_replaceable)
             .map_err(|e| format!("verification failed: {e}"))?;
 
-        let mut dsl_lines = Vec::with_capacity(sol.actions.len() + sol.placements.len() + 2);
+        let mut dsl_lines = Vec::with_capacity(sol.actions.len() + sol.placements.len() + 3);
         dsl_lines.push(format!(
             "OK swaps={} tickets={} rj={:.0} honey={} total={} mut={} nodes={}",
             sol.cost.swaps_used,
@@ -355,13 +381,21 @@ async fn post_solve(
         for act in &sol.actions {
             dsl_lines.push(act.encode());
         }
+        if !sol.remaining_removals.is_empty() {
+            let rem = sol
+                .remaining_removals
+                .iter()
+                .map(|s| s.to_string())
+                .collect::<Vec<_>>()
+                .join(",");
+            dsl_lines.push(format!("REM {rem}"));
+        }
         let after_dsl = encode_hive(&after);
         dsl_lines.push(format!("AFTER {after_dsl}"));
 
-        // Compute intermediate hive snapshot after each step for smooth UI playback.
         let mut step_hives = Vec::with_capacity(sol.actions.len());
         for i in 1..=sol.actions.len() {
-            let snap = simulate_plan(&hive, &sol.actions[..i], locked, replaceable)
+            let snap = simulate_plan(&hive, &sol.actions[..i], locked, effective_replaceable)
                 .map_err(|e| e.to_string())?;
             step_hives.push(encode_hive(&snap));
         }
@@ -384,6 +418,7 @@ async fn post_solve(
                 "slots": p.slots.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
             })).collect::<Vec<_>>(),
             "actions": sol.actions.iter().map(action_to_dto).collect::<Vec<_>>(),
+            "remaining_removals": sol.remaining_removals.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
             "step_hives": step_hives,
             "after_hive": after_dsl,
             "dsl": dsl_lines.join("\n"),
@@ -411,6 +446,8 @@ struct VerifyApiRequest {
     #[serde(default)]
     replaceable_slots: Vec<String>,
     #[serde(default)]
+    must_remove_slots: Vec<String>,
+    #[serde(default)]
     replace_all_unlocked: bool,
 }
 
@@ -430,6 +467,10 @@ async fn post_verify(
         Ok(m) => m,
         Err(e) => return bad_request(e),
     };
+    let must_remove = match parse_slots_mask(&req.must_remove_slots) {
+        Ok(m) => m & !locked & hive.occupied_mask(),
+        Err(e) => return bad_request(e),
+    };
     let replaceable = if req.replace_all_unlocked {
         hive.occupied_mask() & !locked
     } else {
@@ -438,8 +479,9 @@ async fn post_verify(
             Err(e) => return bad_request(e),
         }
     };
+    let effective_replaceable = (replaceable | must_remove) & !locked;
 
-    let after = match simulate_plan(&hive, &actions, locked, replaceable) {
+    let after = match simulate_plan(&hive, &actions, locked, effective_replaceable) {
         Ok(h) => h,
         Err(e) => return bad_request(e),
     };

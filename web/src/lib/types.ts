@@ -50,6 +50,12 @@ export interface BeeSlot {
   level: number | null;
 }
 
+export interface DesiredBeeInput {
+  bee: string;
+  gifted: boolean;
+  min_count: number;
+}
+
 export interface PlacedCombo {
   id: string;
   name: string;
@@ -82,6 +88,7 @@ export interface SolveResponse {
   nodes_explored: number;
   placements: PlacedCombo[];
   actions: ActionDto[];
+  remaining_removals: string[];
   step_hives: string[];
   after_hive: string;
   dsl: string;
