@@ -1,3 +1,465 @@
-fn main() {
-    println!("Hello, world!");
+use std::env;
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use axum::extract::State;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use bss_core::{
+    Action, BSS_STAGGER, BeeId, ComboCatalog, EconomyData, HiveMask, PlayerBudget, SolveRequest,
+    decode_hive, decode_plan, encode_hive, parse_slot, simulate_plan, solve,
+};
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use tower_http::cors::{Any, CorsLayer};
+use tower_http::services::ServeDir;
+
+struct AppState {
+    economy: EconomyData,
+    catalog: ComboCatalog,
+}
+
+#[tokio::main]
+async fn main() {
+    let data_dir = env::var("BSS_DATA_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from("data"));
+    let web_dist = env::var("BSS_WEB_DIST")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from("web/dist"));
+    let port: u16 = env::var("BSS_PORT")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(8787);
+
+    let economy =
+        EconomyData::load(data_dir.join("economy.json")).expect("failed to load data/economy.json");
+    let catalog =
+        ComboCatalog::load(data_dir.join("combos.json")).expect("failed to load data/combos.json");
+
+    let state = Arc::new(AppState { economy, catalog });
+
+    let cors = CorsLayer::new()
+        .allow_origin(Any)
+        .allow_methods(Any)
+        .allow_headers(Any);
+
+    let app = Router::new()
+        .route("/api/health", get(health))
+        .route("/api/meta", get(get_meta))
+        .route("/api/scan", post(post_scan))
+        .route("/api/solve", post(post_solve))
+        .route("/api/verify", post(post_verify))
+        .fallback_service(ServeDir::new(web_dist).append_index_html_on_directories(true))
+        .layer(cors)
+        .with_state(state);
+
+    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+    println!("buttybuilder server listening on http://{addr}");
+    let listener = tokio::net::TcpListener::bind(addr)
+        .await
+        .expect("failed to bind TCP listener");
+    axum::serve(listener, app).await.expect("server error");
+}
+
+async fn health() -> impl IntoResponse {
+    Json(json!({ "ok": true, "service": "buttybuilder" }))
+}
+
+fn bad_request(msg: impl Into<String>) -> Response {
+    (
+        StatusCode::BAD_REQUEST,
+        Json(json!({ "ok": false, "error": msg.into() })),
+    )
+        .into_response()
+}
+
+fn parse_slots_mask(slots: &[String]) -> Result<HiveMask, String> {
+    let mut mask = HiveMask::EMPTY;
+    for s in slots {
+        let trimmed = s.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let slot = parse_slot(trimmed).map_err(|e| e.to_string())?;
+        mask |= HiveMask::from_slot(slot);
+    }
+    Ok(mask)
+}
+
+fn fmt_honey(value: f64) -> String {
+    let abs = value.abs();
+    if abs >= 1e12 {
+        format!("{:.2}T", value / 1e12)
+    } else if abs >= 1e9 {
+        format!("{:.2}B", value / 1e9)
+    } else if abs >= 1e6 {
+        format!("{:.2}M", value / 1e6)
+    } else if abs >= 1e3 {
+        format!("{:.1}K", value / 1e3)
+    } else {
+        format!("{value:.0}")
+    }
+}
+
+async fn get_meta(State(state): State<Arc<AppState>>) -> impl IntoResponse {
+    let bees: Vec<_> = BeeId::ALL
+        .iter()
+        .map(|&bee| {
+            json!({
+                "code": bee.code(),
+                "name": bee.name(),
+                "rarity": format!("{:?}", bee.rarity()),
+                "color": format!("{:?}", bee.color()),
+                "expected_rj": state.economy.expected_rj(bee, false),
+                "expected_rj_gifted": state.economy.expected_rj(bee, true),
+            })
+        })
+        .collect();
+
+    let combos: Vec<_> = state
+        .catalog
+        .combos
+        .iter()
+        .map(|c| {
+            json!({
+                "id": c.id,
+                "name": c.name,
+                "tags": c.tags,
+                "bonus": c.bonus,
+                "reward": c.reward,
+                "cells": c.cells.iter().map(|cell| json!({
+                    "q": cell.offset.q,
+                    "r": cell.offset.r,
+                    "bee": cell.bee.code(),
+                    "gifted": cell.gifted,
+                    "mutation": cell.mutation.map(|m| m.code()),
+                })).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+
+    Json(json!({
+        "ok": true,
+        "stagger": "OddUp",
+        "economy": state.economy,
+        "bees": bees,
+        "combos": combos,
+        "combos_checked_date": state.catalog.checked_date,
+    }))
+}
+
+#[derive(Deserialize)]
+struct ScanRequest {
+    hive_dsl: String,
+}
+
+async fn post_scan(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<ScanRequest>,
+) -> Response {
+    let hive = match decode_hive(&req.hive_dsl) {
+        Ok(h) => h,
+        Err(e) => return bad_request(e.to_string()),
+    };
+    let matches: Vec<_> = state
+        .catalog
+        .find_matches(&hive, BSS_STAGGER)
+        .into_iter()
+        .map(|(combo, mask)| {
+            json!({
+                "id": combo.id,
+                "name": combo.name,
+                "slots": mask.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    Json(json!({ "ok": true, "matches": matches })).into_response()
+}
+
+#[derive(Deserialize)]
+struct SolveApiRequest {
+    hive_dsl: String,
+    combo_ids: Vec<String>,
+    #[serde(default)]
+    locked_slots: Vec<String>,
+    #[serde(default)]
+    replaceable_slots: Vec<String>,
+    #[serde(default)]
+    replace_all_unlocked: bool,
+    #[serde(default)]
+    free_swappers: u64,
+    #[serde(default)]
+    shop_swappers_bought: u64,
+    #[serde(default)]
+    ticket_honey_equiv: Option<f64>,
+    #[serde(default)]
+    max_nodes: Option<u64>,
+}
+
+#[derive(Serialize)]
+struct ActionDto {
+    dsl: String,
+    kind: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    a: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    b: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    slot: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    target: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    gifted: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    expected_rj: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    mutation: Option<String>,
+}
+
+fn action_to_dto(act: &Action) -> ActionDto {
+    match *act {
+        Action::Swap { a, b } => ActionDto {
+            dsl: act.encode(),
+            kind: "swap",
+            a: Some(a.to_string()),
+            b: Some(b.to_string()),
+            slot: None,
+            target: None,
+            gifted: None,
+            expected_rj: None,
+            mutation: None,
+        },
+        Action::Roll {
+            slot,
+            target,
+            gifted,
+            expected_rj,
+        } => ActionDto {
+            dsl: act.encode(),
+            kind: "roll",
+            a: None,
+            b: None,
+            slot: Some(slot.to_string()),
+            target: Some(target.code().to_string()),
+            gifted: Some(gifted),
+            expected_rj,
+            mutation: None,
+        },
+        Action::Mutate { slot, mutation } => ActionDto {
+            dsl: act.encode(),
+            kind: "mutate",
+            a: None,
+            b: None,
+            slot: Some(slot.to_string()),
+            target: None,
+            gifted: None,
+            expected_rj: None,
+            mutation: Some(mutation.code().to_string()),
+        },
+        Action::Lock { slot } => ActionDto {
+            dsl: act.encode(),
+            kind: "lock",
+            a: None,
+            b: None,
+            slot: Some(slot.to_string()),
+            target: None,
+            gifted: None,
+            expected_rj: None,
+            mutation: None,
+        },
+    }
+}
+
+async fn post_solve(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<SolveApiRequest>,
+) -> Response {
+    let hive = match decode_hive(&req.hive_dsl) {
+        Ok(h) => h,
+        Err(e) => return bad_request(e.to_string()),
+    };
+    let locked = match parse_slots_mask(&req.locked_slots) {
+        Ok(m) => m,
+        Err(e) => return bad_request(e),
+    };
+    let replaceable = if req.replace_all_unlocked {
+        hive.occupied_mask() & !locked
+    } else {
+        match parse_slots_mask(&req.replaceable_slots) {
+            Ok(m) => m & !locked,
+            Err(e) => return bad_request(e),
+        }
+    };
+
+    let budget = PlayerBudget {
+        free_swappers: req.free_swappers,
+        shop_swappers_bought: req.shop_swappers_bought,
+        ticket_honey_equiv_override: req.ticket_honey_equiv,
+    };
+
+    let combo_ids = req.combo_ids;
+    let max_nodes = req.max_nodes.or(Some(200_000));
+    let state_bg = Arc::clone(&state);
+
+    let result = tokio::task::spawn_blocking(move || {
+        let mut targets = Vec::with_capacity(combo_ids.len());
+        for id in &combo_ids {
+            let def = state_bg
+                .catalog
+                .by_id(id)
+                .ok_or_else(|| format!("unknown combo id '{id}'"))?;
+            targets.push(def);
+        }
+
+        let sol = solve(&SolveRequest {
+            hive: &hive,
+            target_combos: targets,
+            locked_slots: locked,
+            replaceable_slots: replaceable,
+            budget,
+            economy: &state_bg.economy,
+            stagger: BSS_STAGGER,
+            max_nodes,
+        })
+        .map_err(|e| e.to_string())?;
+
+        let after = simulate_plan(&hive, &sol.actions, locked, replaceable)
+            .map_err(|e| format!("verification failed: {e}"))?;
+
+        let mut dsl_lines = Vec::with_capacity(sol.actions.len() + sol.placements.len() + 2);
+        dsl_lines.push(format!(
+            "OK swaps={} tickets={} rj={:.0} honey={} total={} mut={} nodes={}",
+            sol.cost.swaps_used,
+            sol.cost.swapper_tickets,
+            sol.cost.expected_rj.round(),
+            fmt_honey(sol.cost.expected_rj_honey),
+            fmt_honey(sol.cost.total_honey_equiv),
+            sol.cost.mutations_needed,
+            sol.nodes_explored
+        ));
+        for p in &sol.placements {
+            let slots = p
+                .slots
+                .iter()
+                .map(|s| s.to_string())
+                .collect::<Vec<_>>()
+                .join(",");
+            dsl_lines.push(format!("P {} {}", p.combo_id, slots));
+        }
+        for act in &sol.actions {
+            dsl_lines.push(act.encode());
+        }
+        let after_dsl = encode_hive(&after);
+        dsl_lines.push(format!("AFTER {after_dsl}"));
+
+        // Compute intermediate hive snapshot after each step for smooth UI playback.
+        let mut step_hives = Vec::with_capacity(sol.actions.len());
+        for i in 1..=sol.actions.len() {
+            let snap = simulate_plan(&hive, &sol.actions[..i], locked, replaceable)
+                .map_err(|e| e.to_string())?;
+            step_hives.push(encode_hive(&snap));
+        }
+
+        Ok::<_, String>(json!({
+            "ok": true,
+            "verified": true,
+            "cost": {
+                "swaps_used": sol.cost.swaps_used,
+                "swapper_tickets": sol.cost.swapper_tickets,
+                "expected_rj": sol.cost.expected_rj,
+                "expected_rj_honey": sol.cost.expected_rj_honey,
+                "total_honey_equiv": sol.cost.total_honey_equiv,
+                "mutations_needed": sol.cost.mutations_needed,
+            },
+            "nodes_explored": sol.nodes_explored,
+            "placements": sol.placements.iter().map(|p| json!({
+                "id": p.combo_id,
+                "name": p.combo_name,
+                "slots": p.slots.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+            })).collect::<Vec<_>>(),
+            "actions": sol.actions.iter().map(action_to_dto).collect::<Vec<_>>(),
+            "step_hives": step_hives,
+            "after_hive": after_dsl,
+            "dsl": dsl_lines.join("\n"),
+        }))
+    })
+    .await;
+
+    match result {
+        Ok(Ok(payload)) => Json(payload).into_response(),
+        Ok(Err(msg)) => bad_request(msg),
+        Err(join_err) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "ok": false, "error": join_err.to_string() })),
+        )
+            .into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+struct VerifyApiRequest {
+    hive_dsl: String,
+    plan_dsl: String,
+    #[serde(default)]
+    locked_slots: Vec<String>,
+    #[serde(default)]
+    replaceable_slots: Vec<String>,
+    #[serde(default)]
+    replace_all_unlocked: bool,
+}
+
+async fn post_verify(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<VerifyApiRequest>,
+) -> Response {
+    let hive = match decode_hive(&req.hive_dsl) {
+        Ok(h) => h,
+        Err(e) => return bad_request(e.to_string()),
+    };
+    let actions = match decode_plan(&req.plan_dsl) {
+        Ok(a) => a,
+        Err(e) => return bad_request(e.to_string()),
+    };
+    let locked = match parse_slots_mask(&req.locked_slots) {
+        Ok(m) => m,
+        Err(e) => return bad_request(e),
+    };
+    let replaceable = if req.replace_all_unlocked {
+        hive.occupied_mask() & !locked
+    } else {
+        match parse_slots_mask(&req.replaceable_slots) {
+            Ok(m) => m & !locked,
+            Err(e) => return bad_request(e),
+        }
+    };
+
+    let after = match simulate_plan(&hive, &actions, locked, replaceable) {
+        Ok(h) => h,
+        Err(e) => return bad_request(e),
+    };
+    let matches: Vec<_> = state
+        .catalog
+        .find_matches(&after, BSS_STAGGER)
+        .into_iter()
+        .map(|(combo, mask)| {
+            json!({
+                "id": combo.id,
+                "name": combo.name,
+                "slots": mask.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+
+    Json(json!({
+        "ok": true,
+        "verified": true,
+        "steps": actions.len(),
+        "after_hive": encode_hive(&after),
+        "matches": matches,
+    }))
+    .into_response()
 }

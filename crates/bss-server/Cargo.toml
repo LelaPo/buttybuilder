@@ -1,7 +1,13 @@
 [package]
 name = "bss-server"
-edition.workspace = true
 version.workspace = true
+edition.workspace = true
 license.workspace = true
 
 [dependencies]
+bss-core = { path = "../bss-core" }
+axum = "0.8"
+serde.workspace = true
+serde_json.workspace = true
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net"] }
+tower-http = { version = "0.6", features = ["fs", "cors"] }
