@@ -1,7 +1,9 @@
 [package]
 name = "bss-cli"
-edition.workspace = true
 version.workspace = true
+edition.workspace = true
 license.workspace = true
 
 [dependencies]
+bss-core = { path = "../bss-core" }
+serde_json.workspace = true
