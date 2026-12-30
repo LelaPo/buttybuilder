@@ -87,6 +87,8 @@
   let scanMatches = $state<PlacedCombo[]>([]);
   let stepIndex = $state(-1);
 
+  let brokenIcons = $state<Set<string>>(new Set());
+
   let activeGrid = $derived.by(() => {
     if (!solveResult || stepIndex < 0) return grid;
     const snap = solveResult.step_hives[stepIndex];
@@ -111,6 +113,25 @@
     });
     return map;
   });
+
+  function iconUrl(bs: BeeSlot): string | null {
+    const giftedKey = `${bs.bee}_gifted`;
+    const normalKey = bs.bee;
+    if (bs.gifted && !brokenIcons.has(giftedKey)) {
+      return `/bees/${giftedKey}.png`;
+    }
+    if (!brokenIcons.has(normalKey)) {
+      return `/bees/${normalKey}.png`;
+    }
+    return null;
+  }
+
+  function markIconBroken(bs: BeeSlot) {
+    const key = bs.gifted && !brokenIcons.has(`${bs.bee}_gifted`) ? `${bs.bee}_gifted` : bs.bee;
+    const next = new Set(brokenIcons);
+    next.add(key);
+    brokenIcons = next;
+  }
 
   function hexCenter(col: number, row: number): { cx: number; cy: number } {
     const cx = PAD_X + col * (1.5 * HEX_R) + HEX_R;
@@ -512,23 +533,40 @@
                   {/if}
 
                   {#if bs}
-                    <text
-                      x={cx}
-                      y={cy + 4}
-                      text-anchor="middle"
-                      font-size="14"
-                      font-weight="700"
-                      fill="#ffffff"
-                    >
-                      {bs.bee}{bs.gifted ? '*' : ''}
-                    </text>
+                    {@const img = iconUrl(bs)}
+                    {#if img}
+                      <image
+                        href={img}
+                        x={cx - 21}
+                        y={cy - 22}
+                        width="42"
+                        height="42"
+                        preserveAspectRatio="xMidYMid meet"
+                        onerror={() => markIconBroken(bs)}
+                      />
+                    {:else}
+                      <text
+                        x={cx}
+                        y={cy + 4}
+                        text-anchor="middle"
+                        font-size="14"
+                        font-weight="700"
+                        fill="#ffffff"
+                      >
+                        {bs.bee}{bs.gifted ? '*' : ''}
+                      </text>
+                    {/if}
                     {#if bs.level != null}
                       <text
                         x={cx}
-                        y={cy + 18}
+                        y={cy + 23}
                         text-anchor="middle"
-                        font-size="10"
-                        fill={bs.mutation ? '#7cf7ff' : '#dce3ef'}
+                        font-size="11"
+                        font-weight="700"
+                        stroke="#111622"
+                        stroke-width="2.5"
+                        paint-order="stroke"
+                        fill={bs.mutation ? '#7cf7ff' : '#ffffff'}
                       >
                         {bs.level}
                       </text>
@@ -536,10 +574,13 @@
                     {#if bs.mutation}
                       <text
                         x={cx}
-                        y={cy - 12}
+                        y={cy - 14}
                         text-anchor="middle"
                         font-size="9"
                         font-weight="700"
+                        stroke="#111622"
+                        stroke-width="2"
+                        paint-order="stroke"
                         fill="#7cf7ff"
                       >
                         #{bs.mutation}
@@ -558,9 +599,9 @@
                   {/if}
 
                   {#if isLocked}
-                    <text x={cx + 13} y={cy - 10} font-size="9" font-weight="700" fill="#ff7d8e">L</text>
+                    <text x={cx + 13} y={cy - 10} font-size="9" font-weight="700" stroke="#111622" stroke-width="2" paint-order="stroke" fill="#ff7d8e">L</text>
                   {:else if isMustRm}
-                    <text x={cx + 12} y={cy - 10} font-size="10" font-weight="700" fill="#ff9640">×</text>
+                    <text x={cx + 12} y={cy - 10} font-size="10" font-weight="700" stroke="#111622" stroke-width="2" paint-order="stroke" fill="#ff9640">×</text>
                   {/if}
                 </g>
               {/each}
