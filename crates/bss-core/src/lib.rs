@@ -109,7 +109,7 @@ mod tests {
         assert!(gifted_bar.matches_req(BeeId::Buoyant, false, None));
         assert!(gifted_bar.matches_req(BeeId::Buoyant, true, Some(Mutation::Any)));
         assert!(gifted_bar.matches_req(BeeId::Buoyant, true, Some(Mutation::AbilityRate)));
-        assert!(!gifted_bar.matches_req(BeeId::Buoyant, true, Some(Mutation::AttackPct)));
+        assert!(!gifted_bar.matches_req(BeeId::Buoyant, true, Some(Mutation::Attack)));
     }
 
     #[test]
@@ -192,7 +192,7 @@ mod tests {
     #[test]
     fn combo_catalog_loads_and_detects_leafy_landmines() {
         let catalog = ComboCatalog::load(data_path("combos.json")).expect("valid combos.json");
-        assert_eq!(catalog.combos.len(), 7);
+        assert_eq!(catalog.combos.len(), 204);
 
         let leafy = catalog.by_id("leafy_landmines").unwrap();
         assert_eq!(leafy.placements(BSS_STAGGER).len(), 36);

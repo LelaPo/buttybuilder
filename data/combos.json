@@ -1,89 +1,7440 @@
 {
   "schema_version": 1,
   "checked_date": "2026-12-30",
+  "source": "https://hive-combos.mixante.workers.dev/",
   "combos": [
     {
-      "id": "leafy_landmines",
-      "name": "Leafy Landmines",
-      "tags": ["quest", "beesmas2026"],
-      "bonus": "Leaves lob Buzz Bomb+",
-      "reward": "3 Jelly Beans",
+      "id": "battle_momentum",
+      "name": "Battle Momentum",
+      "tags": [
+        "beesmas2026",
+        "HC301"
+      ],
+      "bonus": "Haste grants +2% Bee Attack Speed per stack",
+      "reward": "5 Stinger",
       "cells": [
-        { "q": 0, "r": 0, "bee": "BM", "gifted": false, "mutation": null },
-        { "q": 0, "r": 1, "bee": "LK", "gifted": false, "mutation": null },
-        { "q": 1, "r": 0, "bee": "RS", "gifted": false, "mutation": null }
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "HA",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "NJ",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "LI",
+          "gifted": false,
+          "mutation": null
+        }
       ]
     },
     {
-      "id": "mischief_maker",
-      "name": "Mischief Maker",
-      "tags": ["quest", "beesmas2026"],
-      "bonus": "",
-      "reward": "",
+      "id": "jugglers",
+      "name": "Jugglers",
+      "tags": [
+        "beesmas2026",
+        "HC302"
+      ],
+      "bonus": "+1 Lob Bounce · Fetch lobs Buzz Bomb",
+      "reward": "1 Atomic Treat",
       "cells": [
-        { "q": 0, "r": 0, "bee": "RS", "gifted": false, "mutation": null },
-        { "q": 0, "r": 1, "bee": "RS", "gifted": false, "mutation": null },
-        { "q": 1, "r": 0, "bee": "RS", "gifted": false, "mutation": null }
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "PU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "BM",
+          "gifted": false,
+          "mutation": null
+        }
       ]
     },
     {
-      "id": "red_team_go",
-      "name": "Red Team Go!",
-      "tags": ["quest", "beesmas2026"],
-      "bonus": "",
-      "reward": "",
+      "id": "detonation_team",
+      "name": "Detonation Team",
+      "tags": [
+        "beesmas2026",
+        "HC303"
+      ],
+      "bonus": "+1 Max Bomb Combo Stacks",
+      "reward": "5 Micro-Converter",
       "cells": [
-        { "q": 0, "r": 0, "bee": "RA", "gifted": false, "mutation": null },
-        { "q": 1, "r": -1, "bee": "RS", "gifted": false, "mutation": null },
-        { "q": 2, "r": -1, "bee": "RL", "gifted": false, "mutation": null }
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "CM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BM",
+          "gifted": false,
+          "mutation": null
+        }
       ]
     },
     {
-      "id": "blue_team_go",
-      "name": "Blue Team Go!",
-      "tags": ["quest", "beesmas2026"],
-      "bonus": "",
-      "reward": "",
+      "id": "honey_fountain",
+      "name": "Honey Fountain",
+      "tags": [
+        "beesmas2026",
+        "HC304"
+      ],
+      "bonus": "Honey Marks lob Honey Gift when first activated",
+      "reward": "3 Oil",
       "cells": [
-        { "q": 0, "r": 0, "bee": "BK", "gifted": false, "mutation": null },
-        { "q": 1, "r": 0, "bee": "BU", "gifted": false, "mutation": null },
-        { "q": 2, "r": -1, "bee": "CO", "gifted": false, "mutation": null }
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "CP",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "ST",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "HN",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "colors_of_the_world_unite",
+      "name": "Colors Of The World Unite",
+      "tags": [
+        "beesmas2026",
+        "HC305"
+      ],
+      "bonus": "• Red and Blue Pulse each lob a Colorless Pulse · • +25% Pulse Pollen · • +25% Instant Pulse Conversion",
+      "reward": "1 Super Smoothie",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "CR",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "LI",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "CB",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "mythic_trio",
+      "name": "Mythic Trio",
+      "tags": [
+        "beesmas2026",
+        "HC306"
+      ],
+      "bonus": "+5% Mythic Bee Pollen",
+      "reward": "1 Super Smoothie",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "TD",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "VC",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "SP",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "snowball_fighters",
+      "name": "Snowball Fighters",
+      "tags": [
+        "beesmas2026",
+        "HC307"
+      ],
+      "bonus": "+20% chance for Blue Bomb to lob Blue Bomb",
+      "reward": "3 Blue Extract",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "FR",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "NJ",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "molotovers",
+      "name": "Molotovers",
+      "tags": [
+        "beesmas2026",
+        "HC308"
+      ],
+      "bonus": "+20% chance for Red Bomb to lob Red Bomb",
+      "reward": "1 Loaded Dice",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "RS",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "DN",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "limit_breakers",
+      "name": "Limit Breakers",
+      "tags": [
+        "beesmas2026",
+        "HC309"
+      ],
+      "bonus": "+1 Max Color Boost Stacks",
+      "reward": "1 Glitter",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DI",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "WN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "SY",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "locked_in",
+      "name": "Locked In",
+      "tags": [
+        "beesmas2026",
+        "HC310"
+      ],
+      "bonus": "+1 Max Focus Stacks",
+      "reward": "1 Tropical Drink",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "LK",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "PH",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "PR",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "flow_state",
+      "name": "Flow State",
+      "tags": [
+        "beesmas2026",
+        "HC311",
+        "mutation",
+        "gifted"
+      ],
+      "bonus": "+10% Focus Duration",
+      "reward": "1 Purple Potion",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "MU",
+          "gifted": true,
+          "mutation": "e"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "CM",
+          "gifted": true,
+          "mutation": "e"
+        },
+        {
+          "q": 2,
+          "r": -2,
+          "bee": "LK",
+          "gifted": true,
+          "mutation": "e"
+        }
+      ]
+    },
+    {
+      "id": "cat_nap",
+      "name": "Cat Nap",
+      "tags": [
+        "beesmas2026",
+        "HC312",
+        "gifted"
+      ],
+      "bonus": "+25% Tabby Bee Pollen · Tabby Love lobs 2 Inspires",
+      "reward": "1 Night Bell",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "ST",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "EX",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "TB",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "malice",
+      "name": "Malice",
+      "tags": [
+        "beesmas2026",
+        "HC313"
+      ],
+      "bonus": "+25% Unique Instant Bomb Conversion",
+      "reward": "10 Stinger",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "VI",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "DN",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "rare_squad",
+      "name": "Rare Squad",
+      "tags": [
+        "beesmas2026",
+        "HC314"
+      ],
+      "bonus": "+20% Rare Bee Pollen",
+      "reward": "1 Star Jelly",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BR",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "CO",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "ST",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 3,
+          "r": -1,
+          "bee": "RA",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 4,
+          "r": -2,
+          "bee": "LK",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "epic_squad",
+      "name": "Epic Squad",
+      "tags": [
+        "beesmas2026",
+        "HC315"
+      ],
+      "bonus": "+20% Epic Bee Pollen",
+      "reward": "1 Star Jelly",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BB",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "RL",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "HN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 3,
+          "r": -1,
+          "bee": "BK",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 4,
+          "r": -2,
+          "bee": "FI",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "legendary_squad",
+      "name": "Legendary Squad",
+      "tags": [
+        "beesmas2026",
+        "HC316"
+      ],
+      "bonus": "+20% Legendary Bee Pollen",
+      "reward": "1 Star Jelly",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "MU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "LI",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "BA",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 3,
+          "r": -1,
+          "bee": "NJ",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 4,
+          "r": -2,
+          "bee": "CP",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "basic_squad",
+      "name": "Basic Squad",
+      "tags": [
+        "beesmas2026",
+        "HC317"
+      ],
+      "bonus": "+20% Basic Bee Pollen",
+      "reward": "1 Star Jelly",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BS",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BS",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "BS",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 3,
+          "r": -1,
+          "bee": "BS",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 4,
+          "r": -2,
+          "bee": "BS",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "gummy_force",
+      "name": "Gummy Force",
+      "tags": [
+        "beesmas2026",
+        "HC318",
+        "gifted"
+      ],
+      "bonus": "• +5% Honey Per Goo · • Bombs lob Globs",
+      "reward": "3 Glue",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "CM",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "PR",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BM",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "GM",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "the_radicals",
+      "name": "The Radicals",
+      "tags": [
+        "beesmas2026",
+        "HC319"
+      ],
+      "bonus": "+1 Max Red Boost Stacks",
+      "reward": "3 Red Extract",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "RA",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "RA",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "RA",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "RL",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "the_non_chalanters",
+      "name": "The Non-Chalanters",
+      "tags": [
+        "beesmas2026",
+        "HC320"
+      ],
+      "bonus": "+1 Max Blue Boost Stacks",
+      "reward": "3 Blue Extract",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BK",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "CO",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "CO",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "CO",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "hot_potato",
+      "name": "Hot Potato",
+      "tags": [
+        "beesmas2026",
+        "HC321",
+        "gifted"
+      ],
+      "bonus": "Fuzz Bombs lob Inferno",
+      "reward": "3 Red Extract",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DN",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "FI",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "FZ",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "DN",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "ray_of_light",
+      "name": "Ray Of Light",
+      "tags": [
+        "beesmas2026",
+        "HC322",
+        "gifted"
+      ],
+      "bonus": "Beamstorm fully Pollinates hit flowers",
+      "reward": "2 Glue",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "FZ",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "PH",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "FZ",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "the_observed",
+      "name": "The Observed",
+      "tags": [
+        "beesmas2026",
+        "HC323"
+      ],
+      "bonus": "+10% Critical Power",
+      "reward": "2 Oil",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BS",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "LK",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "LK",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "the_defenders",
+      "name": "The Defenders",
+      "tags": [
+        "beesmas2026",
+        "HC324"
+      ],
+      "bonus": "+2 Rare Bee Attack",
+      "reward": "5 Stinger",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BR",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BS",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BR",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "peekaboo",
+      "name": "Peekaboo",
+      "tags": [
+        "beesmas2026",
+        "HC325"
+      ],
+      "bonus": "Baby Love lobs Buzz Bomb",
+      "reward": "5 Field Dice",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "SH",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BA",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -2,
+          "bee": "LK",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "traffic_jam",
+      "name": "Traffic Jam",
+      "tags": [
+        "beesmas2026",
+        "HC326"
+      ],
+      "bonus": "+1 Max Rage Stacks",
+      "reward": "50 Strawberry",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "RG",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "ST",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "ST",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "hot_air_balloon",
+      "name": "Hot Air Balloon",
+      "tags": [
+        "beesmas2026",
+        "HC327",
+        "gifted"
+      ],
+      "bonus": "Balloons over Flames lob 1 Buzz Bomb every 5 seconds · x1.2 Hive Balloon Convert Rate",
+      "reward": "3 Red Balloon",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DN",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "FI",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "BY",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "FI",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "the_infants",
+      "name": "The Infants",
+      "tags": [
+        "beesmas2026",
+        "HC328",
+        "gifted"
+      ],
+      "bonus": "+10% Baby Love Duration",
+      "reward": "1 Star Jelly",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "PU",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "TD",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "BA",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "the_synthesizers",
+      "name": "The Synthesizers",
+      "tags": [
+        "beesmas2026",
+        "HC329"
+      ],
+      "bonus": "+20% Melody Duration",
+      "reward": "5 Micro-Converter",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DG",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -2,
+          "bee": "MU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "MU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -3,
+          "bee": "CO",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "triangle_trap",
+      "name": "Triangle Trap",
+      "tags": [
+        "beesmas2026",
+        "HC330"
+      ],
+      "bonus": "Enemies caught in a Triangulate are Impaled",
+      "reward": "10 Stinger",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "VC",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "VI",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "VC",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "VC",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "pyronado",
+      "name": "Pyronado",
+      "tags": [
+        "beesmas2026",
+        "HC331"
+      ],
+      "bonus": "Flames hit by Tornado lob Red Bombs",
+      "reward": "1 Atomic Treat",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "WN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "FI",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "SP",
+          "gifted": false,
+          "mutation": null
+        }
       ]
     },
     {
       "id": "explosively_cool",
       "name": "Explosively Cool",
-      "tags": ["quest", "beesmas2026"],
+      "tags": [
+        "beesmas2026",
+        "HC332"
+      ],
       "bonus": "+10% chance for Blue Boost to lob Buzz Bomb",
-      "reward": "2 Blue Extracts",
+      "reward": "2 Blue Extract",
       "cells": [
-        { "q": 0, "r": 0, "bee": "CO", "gifted": false, "mutation": null },
-        { "q": 1, "r": -1, "bee": "BM", "gifted": false, "mutation": null },
-        { "q": 2, "r": -1, "bee": "CO", "gifted": false, "mutation": null }
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "CO",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "CO",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "call_of_the_pride",
+      "name": "Call of The Pride",
+      "tags": [
+        "beesmas2026",
+        "HC333"
+      ],
+      "bonus": "Scratch causes every Lion Bee to lob a Buzz Bomb+",
+      "reward": "3 Smooth Dice",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "LI",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "TB",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "LI",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "tis_the_season",
+      "name": "Tis The Season",
+      "tags": [
+        "beesmas2026",
+        "HC334",
+        "gifted"
+      ],
+      "bonus": "Festive Gift lobs Snowflakes (during Beesmas Only)",
+      "reward": "10 Snowflake",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "FR",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "FR",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "FE",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "FR",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "wish_upon_a_star",
+      "name": "Wish Upon A Star",
+      "tags": [
+        "beesmas2026",
+        "HC336",
+        "gifted"
+      ],
+      "bonus": "Melody has a 25% chance to spawn a Shooting Star",
+      "reward": "1 Glitter",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "MU",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "MU",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "MU",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "timmy_s_wish",
+      "name": "Timmy's Wish",
+      "tags": [
+        "beesmas2026",
+        "HC337",
+        "gifted"
+      ],
+      "bonus": "Lion Bees have a 10% chance to spawn a Shooting Star when gathering",
+      "reward": "1 Star Jelly",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "LI",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "LI",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "LI",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "wishful_wealth",
+      "name": "Wishful Wealth",
+      "tags": [
+        "beesmas2026",
+        "HC338",
+        "gifted"
+      ],
+      "bonus": "Honey Gifts spawns a Shooting Star",
+      "reward": "50 Honeysuckle",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "HN",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "HN",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "HN",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "fervent_wish",
+      "name": "Fervent Wish",
+      "tags": [
+        "beesmas2026",
+        "HC339",
+        "mutation",
+        "gifted"
+      ],
+      "bonus": "+10% Dark Flame Pollen · Dark Flames have a 5% chance to summon a Shooting Star when spawned",
+      "reward": "1 Caustic Wax",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "FI",
+          "gifted": true,
+          "mutation": "b"
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "SP",
+          "gifted": true,
+          "mutation": "b"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "DI",
+          "gifted": true,
+          "mutation": "b"
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "SP",
+          "gifted": true,
+          "mutation": "b"
+        }
+      ]
+    },
+    {
+      "id": "floating_wish",
+      "name": "Floating Wish",
+      "tags": [
+        "beesmas2026",
+        "HC340",
+        "mutation",
+        "gifted"
+      ],
+      "bonus": "+10% Capacity · Hitting a Balloon with a Tidal Wave spawns a Shooting Star",
+      "reward": "1 Black Balloon",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "TD",
+          "gifted": true,
+          "mutation": "b"
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "BY",
+          "gifted": true,
+          "mutation": "b"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BU",
+          "gifted": true,
+          "mutation": "b"
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "SH",
+          "gifted": true,
+          "mutation": "b"
+        }
+      ]
+    },
+    {
+      "id": "leader_s_wish",
+      "name": "Leader's Wish",
+      "tags": [
+        "beesmas2026",
+        "HC341",
+        "gifted"
+      ],
+      "bonus": "x1.2 Tool Pollen · Every 40th Collector Swing spawns a Shooting Star",
+      "reward": "3 Glue",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "CP",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "BK",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "CM",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "LI",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "RL",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "chubby_cheeks",
+      "name": "Chubby Cheeks",
+      "tags": [
+        "beesmas2026",
+        "HC342",
+        "gifted"
+      ],
+      "bonus": "+25% Capacity",
+      "reward": "3 Blue Extract",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BU",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BU",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "BU",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "mischief_maker",
+      "name": "Mischief Maker",
+      "tags": [
+        "beesmas2026",
+        "HC343"
+      ],
+      "bonus": "+1 Lob Bounce · Defeating an enemy on a field lobs a Red Bomb",
+      "reward": "1 Red Balloon",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "RS",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "RS",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "RS",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "swift_scooper",
+      "name": "Swift Scooper",
+      "tags": [
+        "beesmas2026",
+        "HC344"
+      ],
+      "bonus": "+10% Collector Speed",
+      "reward": "3 Oil",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "HA",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -2,
+          "bee": "HA",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "HA",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "crater_conversion",
+      "name": "Crater Conversion",
+      "tags": [
+        "beesmas2026",
+        "HC345"
+      ],
+      "bonus": "+50% Unique Instant Buzz Bomb Conversion",
+      "reward": "5 Enzymes",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "EX",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "EX",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 3,
+          "r": -1,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "myth_o_logy",
+      "name": "Myth-O-Logy",
+      "tags": [
+        "beesmas2026",
+        "HC346"
+      ],
+      "bonus": "• x1.1 Capacity · • Mythic Bees have a 5% chance to lob copies of their ability when spawning an Ability Token",
+      "reward": "1 Super Smoothie",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "PR",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "TD",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "FZ",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "VC",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "BY",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "SP",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "traitor",
+      "name": "Traitor",
+      "tags": [
+        "beesmas2026",
+        "HC347"
+      ],
+      "bonus": "Bubbles have a 10% chance to lob Red Bomb",
+      "reward": "3 Hard Wax",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "RL",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -2,
+          "bee": "BB",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "cayennester",
+      "name": "Cayennester",
+      "tags": [
+        "beesmas2026",
+        "HC348"
+      ],
+      "bonus": "x1.1 Red Field Capacity",
+      "reward": "3 Red Balloon",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "SP",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "BU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "SP",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "tough_crowd",
+      "name": "Tough Crowd",
+      "tags": [
+        "beesmas2026",
+        "HC349"
+      ],
+      "bonus": "Focus has a 20% chance to lob Rage",
+      "reward": "5 Stinger",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "LK",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "CM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "RG",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "microboosters",
+      "name": "Microboosters",
+      "tags": [
+        "beesmas2026",
+        "HC350"
+      ],
+      "bonus": "+5% Pollen",
+      "reward": "3 Field Dice",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "CO",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BS",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "RA",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "bumble_buddies",
+      "name": "Bumble Buddies",
+      "tags": [
+        "beesmas2026",
+        "HC351"
+      ],
+      "bonus": "+10% Capacity",
+      "reward": "3 Pink Balloon",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BS",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "BU",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "sillies",
+      "name": "Sillies",
+      "tags": [
+        "beesmas2026",
+        "HC352"
+      ],
+      "bonus": "+25% Capacity",
+      "reward": "5 Jelly Beans",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "RS",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BS",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "BU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "BB",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "tnt_time",
+      "name": "TNT Time",
+      "tags": [
+        "beesmas2026",
+        "HC353"
+      ],
+      "bonus": "+20% Bomb Pollen",
+      "reward": "3 Oil",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -2,
+          "bee": "BM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "red_handed",
+      "name": "Red Handed",
+      "tags": [
+        "beesmas2026",
+        "HC354"
+      ],
+      "bonus": "+20% Red Field Capacity",
+      "reward": "3 Red Extract",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "SY",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "SY",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "big_jug",
+      "name": "Big Jug",
+      "tags": [
+        "beesmas2026",
+        "HC355"
+      ],
+      "bonus": "+20% White Field Capacity",
+      "reward": "1 Tropical Drink",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "CP",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "BM",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "flower_power",
+      "name": "Flower Power",
+      "tags": [
+        "beesmas2026",
+        "HC356",
+        "gifted"
+      ],
+      "bonus": "Blooms may summon a Shooting Star. Chance increases with Bloom level.",
+      "reward": "3 Bloom Shaker",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "SY",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "FZ",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BA",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "FZ",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "SY",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "teddy_toss",
+      "name": "Teddy Toss",
+      "tags": [
+        "beesmas2026",
+        "HC358",
+        "gifted"
+      ],
+      "bonus": "Bear Morph lobs Inspire",
+      "reward": "10 Jelly Beans",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "SY",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "EX",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BE",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "BA",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "furry_frenzy",
+      "name": "Furry Frenzy",
+      "tags": [
+        "beesmas2026",
+        "HC359"
+      ],
+      "bonus": "+20% chance for Buzz Bomb to lob Buzz Bomb",
+      "reward": "1 Bloom Shaker",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "FZ",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BE",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "LI",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "frisbee_team",
+      "name": "Frisbee Team",
+      "tags": [
+        "beesmas2026",
+        "HC360"
+      ],
+      "bonus": "+20% chance for Blue Boost to lob Buzz Bomb",
+      "reward": "1 Atomic Treat",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BK",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "CM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "PU",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "big_snowman",
+      "name": "Big Snowman",
+      "tags": [
+        "beesmas2026",
+        "HC361"
+      ],
+      "bonus": "+20% Blue Field Capacity",
+      "reward": "3 Soft Wax",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "LK",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "FR",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "FR",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "hateful_heart",
+      "name": "Hateful Heart",
+      "tags": [
+        "beesmas2026",
+        "HC362"
+      ],
+      "bonus": "+20% Red Field Capacity",
+      "reward": "5 Micro-Converter",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "DN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "DN",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "secret_assault",
+      "name": "Secret Assault",
+      "tags": [
+        "beesmas2026",
+        "HC363"
+      ],
+      "bonus": "Ninja Bees have a 50% chance to lob Blue Bomb when gathering",
+      "reward": "5 Stinger",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "NJ",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "NJ",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "NJ",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "unbelievable_bloat",
+      "name": "Unbelievable Bloat",
+      "tags": [
+        "beesmas2026",
+        "HC364"
+      ],
+      "bonus": "+20% Capacity",
+      "reward": "3 Pink Balloon",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "SH",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "SH",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "sensei_s_speed",
+      "name": "Sensei's Speed",
+      "tags": [
+        "beesmas2026",
+        "HC365"
+      ],
+      "bonus": "+100% Brave Bee Attack Speed · +25% Brave Bee Movespeed · +2 Brave Bee Attack",
+      "reward": "5 Stinger",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BR",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "NJ",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "BR",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "unexpected_surprise",
+      "name": "Unexpected Surprise",
+      "tags": [
+        "beesmas2026",
+        "HC366",
+        "mutation",
+        "gifted"
+      ],
+      "bonus": "+20% Capacity · Bombs have a 0.5% chance to lob Inspire",
+      "reward": "1 White Balloon",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "SY",
+          "gifted": true,
+          "mutation": "cc"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BY",
+          "gifted": false,
+          "mutation": "cc"
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "SH",
+          "gifted": true,
+          "mutation": "cc"
+        }
+      ]
+    },
+    {
+      "id": "inciner_hate",
+      "name": "Inciner-Hate",
+      "tags": [
+        "beesmas2026",
+        "HC367"
+      ],
+      "bonus": "+20% Unique Instant Conversion",
+      "reward": "5 Micro-Converter",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "DN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "PH",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "soda_sippers",
+      "name": "Soda Sippers",
+      "tags": [
+        "beesmas2026",
+        "HC368",
+        "mutation"
+      ],
+      "bonus": "+5% Refreshing Nectar",
+      "reward": "1 Refreshing Vial",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BB",
+          "gifted": false,
+          "mutation": "c"
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "ST",
+          "gifted": false,
+          "mutation": "c"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "FZ",
+          "gifted": false,
+          "mutation": "c"
+        }
+      ]
+    },
+    {
+      "id": "pre_workout",
+      "name": "Pre-Workout",
+      "tags": [
+        "beesmas2026",
+        "HC369",
+        "mutation"
+      ],
+      "bonus": "+5% Invigorating Nectar",
+      "reward": "1 Invigorating Vial",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "FZ",
+          "gifted": false,
+          "mutation": "a"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "RG",
+          "gifted": false,
+          "mutation": "a"
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "LI",
+          "gifted": false,
+          "mutation": "a"
+        }
+      ]
+    },
+    {
+      "id": "meal_replacement",
+      "name": "Meal Replacement",
+      "tags": [
+        "beesmas2026",
+        "HC370",
+        "mutation"
+      ],
+      "bonus": "+5% Satisfying Nectar",
+      "reward": "1 Satisfying Vial",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "RA",
+          "gifted": false,
+          "mutation": "c"
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "HN",
+          "gifted": false,
+          "mutation": "c"
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "FZ",
+          "gifted": false,
+          "mutation": "c"
+        }
+      ]
+    },
+    {
+      "id": "brilliant_blend",
+      "name": "Brilliant Blend",
+      "tags": [
+        "beesmas2026",
+        "HC371",
+        "mutation"
+      ],
+      "bonus": "+5% Motivating Nectar",
+      "reward": "1 Motivating Vial",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "FZ",
+          "gifted": false,
+          "mutation": "b"
+        },
+        {
+          "q": 1,
+          "r": -2,
+          "bee": "CM",
+          "gifted": false,
+          "mutation": "b"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "DI",
+          "gifted": false,
+          "mutation": "b"
+        }
+      ]
+    },
+    {
+      "id": "sleepy_time_tea",
+      "name": "Sleepy-Time Tea",
+      "tags": [
+        "beesmas2026",
+        "HC372",
+        "mutation"
+      ],
+      "bonus": "+5% Comforting Nectar",
+      "reward": "1 Night Bell",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BA",
+          "gifted": false,
+          "mutation": "c"
+        },
+        {
+          "q": 1,
+          "r": -2,
+          "bee": "EX",
+          "gifted": false,
+          "mutation": "c"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "FZ",
+          "gifted": false,
+          "mutation": "c"
+        }
+      ]
+    },
+    {
+      "id": "nectar_of_the_gods",
+      "name": "Nectar Of The Gods",
+      "tags": [
+        "beesmas2026",
+        "HC373",
+        "mutation",
+        "gifted"
+      ],
+      "bonus": "+5% Nectar",
+      "reward": "1 Nectar Shower Vial",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "SY",
+          "gifted": true,
+          "mutation": "c"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "FZ",
+          "gifted": true,
+          "mutation": "c"
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "SY",
+          "gifted": true,
+          "mutation": "c"
+        }
+      ]
+    },
+    {
+      "id": "king_of_fighters",
+      "name": "King Of Fighters",
+      "tags": [
+        "beesmas2026",
+        "HC374",
+        "mutation",
+        "gifted"
+      ],
+      "bonus": "+1 Bee Attack",
+      "reward": "10 Stinger",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BR",
+          "gifted": true,
+          "mutation": "a"
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "RG",
+          "gifted": true,
+          "mutation": "a"
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "LI",
+          "gifted": true,
+          "mutation": "a"
+        }
+      ]
+    },
+    {
+      "id": "red_team_go",
+      "name": "Red Team Go!",
+      "tags": [
+        "beesmas2026",
+        "HC375"
+      ],
+      "bonus": "+15% Red Pollen",
+      "reward": "3 Blue Extract",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "RA",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "RS",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "RL",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "blue_team_go",
+      "name": "Blue Team Go!",
+      "tags": [
+        "beesmas2026",
+        "HC376"
+      ],
+      "bonus": "+15% Blue Pollen",
+      "reward": "3 Blue Extract",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BK",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "CO",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "the_undyed",
+      "name": "The Undyed",
+      "tags": [
+        "beesmas2026",
+        "HC377"
+      ],
+      "bonus": "+10% White Pollen",
+      "reward": "5 Gumdrops",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "HA",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BR",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "BM",
+          "gifted": false,
+          "mutation": null
+        }
       ]
     },
     {
       "id": "the_handsome",
       "name": "The Handsome",
-      "tags": ["quest", "beesmas2026"],
-      "bonus": "",
-      "reward": "",
+      "tags": [
+        "beesmas2026",
+        "HC378"
+      ],
+      "bonus": "Honey Gift has a 75% chance to lob Honey Gift",
+      "reward": "25 Honeysuckle",
       "cells": [
-        { "q": 0, "r": 0, "bee": "HN", "gifted": false, "mutation": null },
-        { "q": 1, "r": -1, "bee": "HN", "gifted": false, "mutation": null },
-        { "q": 2, "r": -2, "bee": "HN", "gifted": false, "mutation": null }
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "HN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "HN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -2,
+          "bee": "HN",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "red_riches",
+      "name": "Red Riches",
+      "tags": [
+        "beesmas2026",
+        "HC379",
+        "mutation"
+      ],
+      "bonus": "+10% Red Pollen · +10% Honey From Tokens · Honey Gift lobs Red Boost",
+      "reward": "3 Red Balloon",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DI",
+          "gifted": false,
+          "mutation": "c"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "DI",
+          "gifted": false,
+          "mutation": "c"
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "RL",
+          "gifted": false,
+          "mutation": "c"
+        }
+      ]
+    },
+    {
+      "id": "crystal_snowballs",
+      "name": "Crystal Snowballs",
+      "tags": [
+        "beesmas2026",
+        "HC380",
+        "mutation"
+      ],
+      "bonus": "+10% Convert Rate · +10% Blue Pollen · Honey Gift lobs Blue Bomb+",
+      "reward": "1 Glitter",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DI",
+          "gifted": false,
+          "mutation": "c"
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "DI",
+          "gifted": false,
+          "mutation": "c"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "FR",
+          "gifted": false,
+          "mutation": "c"
+        }
+      ]
+    },
+    {
+      "id": "winds_of_wealth",
+      "name": "Winds Of Wealth",
+      "tags": [
+        "beesmas2026",
+        "HC381",
+        "gifted"
+      ],
+      "bonus": "Honey Gift lobs White Boost",
+      "reward": "1 Glitter",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "HN",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "WN",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "DI",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "hot_shot",
+      "name": "Hot Shot",
+      "tags": [
+        "beesmas2026",
+        "HC382"
+      ],
+      "bonus": "+5% Critical Power · +15% Unique Instant Red Conversion",
+      "reward": "3 Red Extract",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "CR",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "PR",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "stuck_in_our_ways",
+      "name": "Stuck In Our Ways",
+      "tags": [
+        "beesmas2026",
+        "HC383"
+      ],
+      "bonus": "Pollen Marks lob Buzz Bomb+ when first activated",
+      "reward": "1 Glue",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "ST",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -2,
+          "bee": "ST",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "popular_pupil",
+      "name": "Popular Pupil",
+      "tags": [
+        "beesmas2026",
+        "HC384"
+      ],
+      "bonus": "+20% Instant Blue Bomb Conversion",
+      "reward": "3 Blue Extract",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "CO",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "CO",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "CB",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "my_mixtape",
+      "name": "My Mixtape",
+      "tags": [
+        "beesmas2026",
+        "HC385"
+      ],
+      "bonus": "Melody has a 5% chance to lob Inferno",
+      "reward": "3 Red Balloon",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "SP",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "FI",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "MU",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "chain_of_stars",
+      "name": "Chain Of Stars",
+      "tags": [
+        "beesmas2026",
+        "HC386",
+        "gifted"
+      ],
+      "bonus": "Inspire has a 25% chance to spawn a Shooting Star",
+      "reward": "1 Star Jelly",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DI",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BS",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "PH",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 3,
+          "r": -1,
+          "bee": "RA",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "happy_cat",
+      "name": "Happy Cat",
+      "tags": [
+        "beesmas2026",
+        "HC387",
+        "gifted"
+      ],
+      "bonus": "• Scratch Pollinates flowers · • Scratch lobs Inspire",
+      "reward": "1 Atomic Treat",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "TB",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "RS",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "FZ",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "emboldening_song",
+      "name": "Emboldening Song",
+      "tags": [
+        "beesmas2026",
+        "HC388"
+      ],
+      "bonus": "Melody grants +25% Capacity",
+      "reward": "5 Whirligig",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BY",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "BU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "MU",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "normies",
+      "name": "Normies",
+      "tags": [
+        "beesmas2026",
+        "HC389"
+      ],
+      "bonus": "+10% Pollen · +10% Capacity",
+      "reward": "5 Field Dice",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "HA",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "ST",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "BM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 3,
+          "bee": "BU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 4,
+          "bee": "BR",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "forest_fire",
+      "name": "Forest Fire",
+      "tags": [
+        "beesmas2026",
+        "HC390"
+      ],
+      "bonus": "Bear Morphs grant +25% Unique Instant Conversion · Bear Morph grants +25% Flame Pollen",
+      "reward": "3 Hard Wax",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BE",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "FI",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "hyper_pop",
+      "name": "Hyper Pop",
+      "tags": [
+        "beesmas2026",
+        "HC391",
+        "mutation",
+        "gifted"
+      ],
+      "bonus": "+10% Bubble Pollen · Melody spawns 2 Bubbles on the field",
+      "reward": "5 Pink Balloon",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "TD",
+          "gifted": true,
+          "mutation": "e"
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "ST",
+          "gifted": true,
+          "mutation": "e"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "MU",
+          "gifted": true,
+          "mutation": "e"
+        }
+      ]
+    },
+    {
+      "id": "melting_malice",
+      "name": "Melting Malice",
+      "tags": [
+        "beesmas2026",
+        "HC392",
+        "gifted"
+      ],
+      "bonus": "+20% Unique Instant Conversion",
+      "reward": "3 Hard Wax",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DN",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "DN",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "DN",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "red_buds",
+      "name": "Red Buds",
+      "tags": [
+        "beesmas2026",
+        "HC393"
+      ],
+      "bonus": "Blooms lob Red Boost",
+      "reward": "1 Bloom Shaker",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "RL",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "RA",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "SY",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "blue_buds",
+      "name": "Blue Buds",
+      "tags": [
+        "beesmas2026",
+        "HC394"
+      ],
+      "bonus": "Blooms lob Blue Bomb+",
+      "reward": "1 Bloom Shaker",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BK",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "BU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "SY",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "buzz_buds",
+      "name": "Buzz Buds",
+      "tags": [
+        "beesmas2026",
+        "HC395"
+      ],
+      "bonus": "Blooms lob Buzz Bomb+",
+      "reward": "1 Bloom Shaker",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "SY",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -2,
+          "bee": "SH",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "sip_of_life",
+      "name": "Sip Of Life",
+      "tags": [
+        "beesmas2026",
+        "HC396",
+        "mutation",
+        "gifted"
+      ],
+      "bonus": "+5% Honey Per Goo · Bees have a 10% chance to lob Inspire when sipping from Planters",
+      "reward": "1 Ticket Planter",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "SY",
+          "gifted": true,
+          "mutation": "g"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "GM",
+          "gifted": true,
+          "mutation": "g"
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "SY",
+          "gifted": true,
+          "mutation": "g"
+        }
+      ]
+    },
+    {
+      "id": "the_three_kings",
+      "name": "The Three Kings",
+      "tags": [
+        "beesmas2026",
+        "HC397"
+      ],
+      "bonus": "+10% Pollen · +10% Capacity",
+      "reward": "100 Pineapple",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "LI",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "LI",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "LI",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "safari",
+      "name": "Safari",
+      "tags": [
+        "beesmas2026",
+        "HC398"
+      ],
+      "bonus": "+10% Pollen",
+      "reward": "5 Field Dice",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "HA",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "LK",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "SH",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 3,
+          "r": -2,
+          "bee": "LI",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "little_legion",
+      "name": "Little Legion",
+      "tags": [
+        "beesmas2026",
+        "HC399"
+      ],
+      "bonus": "+1 Bee Attack",
+      "reward": "5 Stinger",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "ST",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BR",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "HA",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "BM",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "epic_winners",
+      "name": "Epic Winners",
+      "tags": [
+        "beesmas2026",
+        "HC400",
+        "gifted"
+      ],
+      "bonus": "Epic Bees have a 5% chance to lob Inspire when gathering",
+      "reward": "1 Star Jelly",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "FR",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "CM",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "HN",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 3,
+          "r": -1,
+          "bee": "EX",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 4,
+          "r": -2,
+          "bee": "RG",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "prairie_dogs",
+      "name": "Prairie Dogs",
+      "tags": [
+        "beesmas2026",
+        "HC401"
+      ],
+      "bonus": "Fetch lobs Focus",
+      "reward": "1 Atomic Treat",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "LK",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "CM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "PU",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "tri_top_triad",
+      "name": "Tri-Top Triad",
+      "tags": [
+        "beesmas2026",
+        "HC402",
+        "gifted"
+      ],
+      "bonus": "Triangulates spawn a Shooting Star for every Red or Blue Boost they collect",
+      "reward": "1 Purple Potion",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BK",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "VC",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "RL",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "courage",
+      "name": "Courage",
+      "tags": [
+        "beesmas2026",
+        "HC403"
+      ],
+      "bonus": "+4 Brave Bee Attack",
+      "reward": "5 Stinger",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BR",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BR",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BR",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "BR",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "lucky_stars",
+      "name": "Lucky Stars",
+      "tags": [
+        "beesmas2026",
+        "HC404",
+        "gifted"
+      ],
+      "bonus": "+10% Loot Luck",
+      "reward": "1 Star Jelly",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DI",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "FE",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BA",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "HN",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "rock_star",
+      "name": "Rock Star",
+      "tags": [
+        "beesmas2026",
+        "HC405",
+        "mutation",
+        "gifted"
+      ],
+      "bonus": "Melody grants +25% Super-Crit Power · Melody has a 50% chance to spawn a Shooting Star",
+      "reward": "1 Star Jelly",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BY",
+          "gifted": true,
+          "mutation": "cc"
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "SP",
+          "gifted": true,
+          "mutation": "cc"
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "VC",
+          "gifted": true,
+          "mutation": "cc"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "MU",
+          "gifted": true,
+          "mutation": "cc"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "MU",
+          "gifted": true,
+          "mutation": "cc"
+        }
+      ]
+    },
+    {
+      "id": "baby_hate",
+      "name": "Baby Hate",
+      "tags": [
+        "beesmas2026",
+        "HC406",
+        "mutation"
+      ],
+      "bonus": "Baby Love grants +25% Unique Instant Conversion",
+      "reward": "5 Stinger",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DN",
+          "gifted": false,
+          "mutation": "c"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BA",
+          "gifted": false,
+          "mutation": "c"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "DN",
+          "gifted": false,
+          "mutation": "c"
+        }
+      ]
+    },
+    {
+      "id": "melting_point",
+      "name": "Melting Point",
+      "tags": [
+        "beesmas2026",
+        "HC407",
+        "mutation"
+      ],
+      "bonus": "+20% Unique Instant Conversion",
+      "reward": "5 Soft Wax",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "FR",
+          "gifted": false,
+          "mutation": "c"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "HN",
+          "gifted": false,
+          "mutation": "c"
+        },
+        {
+          "q": 2,
+          "r": -2,
+          "bee": "DN",
+          "gifted": false,
+          "mutation": "c"
+        }
+      ]
+    },
+    {
+      "id": "evapor_hate",
+      "name": "Evapor-Hate",
+      "tags": [
+        "beesmas2026",
+        "HC408"
+      ],
+      "bonus": "Blue Boost grants +5% Unique Instant Conversion per Stack",
+      "reward": "5 Micro-Converter",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "CO",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "DN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "BK",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "fusion_bomb",
+      "name": "Fusion Bomb",
+      "tags": [
+        "beesmas2026",
+        "HC409"
+      ],
+      "bonus": "+20% Unique Instant Bomb Conversion · +20% Bomb Pollen",
+      "reward": "1 Swirled Wax",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BB",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "FI",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "lickity_split",
+      "name": "Lickity Split",
+      "tags": [
+        "beesmas2026",
+        "HC410"
+      ],
+      "bonus": "+25% Unique Instant Bomb Conversion · Frogs lob Buzz Bomb+ when they lick a Balloon",
+      "reward": "1 Black Balloon",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "TD",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -2,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 3,
+          "r": -3,
+          "bee": "BY",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "demo_derby",
+      "name": "Demo Derby",
+      "tags": [
+        "beesmas2026",
+        "HC411"
+      ],
+      "bonus": "Haste lobs Buzz Bomb",
+      "reward": "5 Field Dice",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -2,
+          "bee": "HA",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "HA",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "distraction",
+      "name": "Distraction",
+      "tags": [
+        "beesmas2026",
+        "HC412"
+      ],
+      "bonus": "Focus lobs Buzz Bomb",
+      "reward": "5 Field Dice",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "LK",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "LK",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "brave_bomber",
+      "name": "Brave Bomber",
+      "tags": [
+        "beesmas2026",
+        "HC413"
+      ],
+      "bonus": "Brave Bee lobs Buzz Bomb+ when Gathering",
+      "reward": "5 Field Dice",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BR",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "BR",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "buzzble_buddies",
+      "name": "Buzzble Buddies",
+      "tags": [
+        "beesmas2026",
+        "HC414"
+      ],
+      "bonus": "Bubbles have a 5% chance to lob Buzz Bomb+",
+      "reward": "5 Field Dice",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "BB",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BB",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "red_faction",
+      "name": "Red Faction",
+      "tags": [
+        "beesmas2026",
+        "HC415",
+        "gifted"
+      ],
+      "bonus": "+1 Max Red Boost Stacks",
+      "reward": "5 Red Extract",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "PR",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "RL",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "RA",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "static_fur",
+      "name": "Static Fur",
+      "tags": [
+        "beesmas2026",
+        "HC416",
+        "mutation"
+      ],
+      "bonus": "+25% Bee Gather Pollen · +25% Instant Bee Gather Conversion",
+      "reward": "3 Glue",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "LI",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "FZ",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "BS",
+          "gifted": false,
+          "mutation": "g"
+        }
+      ]
+    },
+    {
+      "id": "quick_converters",
+      "name": "Quick Converters",
+      "tags": [
+        "beesmas2026",
+        "HC417",
+        "mutation"
+      ],
+      "bonus": "x1.1 Convert Rate",
+      "reward": "5 Enzymes",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BR",
+          "gifted": false,
+          "mutation": "c"
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "DI",
+          "gifted": false,
+          "mutation": "c"
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "HN",
+          "gifted": false,
+          "mutation": "c"
+        }
+      ]
+    },
+    {
+      "id": "bloat_buddies",
+      "name": "Bloat Buddies",
+      "tags": [
+        "beesmas2026",
+        "HC418"
+      ],
+      "bonus": "+20% Capacity",
+      "reward": "3 Blue Extract",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "SH",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "BB",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "viscous_bee",
+      "name": "Viscous Bee",
+      "tags": [
+        "beesmas2026",
+        "HC419",
+        "mutation"
+      ],
+      "bonus": "+1 Blue Bee Attack · Honey Mark lobs Blue Bomb+",
+      "reward": "10 Stinger",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "HN",
+          "gifted": false,
+          "mutation": "a"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "VI",
+          "gifted": false,
+          "mutation": "a"
+        },
+        {
+          "q": 2,
+          "r": -2,
+          "bee": "HN",
+          "gifted": false,
+          "mutation": "a"
+        }
+      ]
+    },
+    {
+      "id": "money_mark",
+      "name": "Money Mark",
+      "tags": [
+        "beesmas2026",
+        "HC420"
+      ],
+      "bonus": "Pollen Marks lob Honey Gift when first activated",
+      "reward": "10 Honeysuckle",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "HN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "ST",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "HN",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "detonation_marks",
+      "name": "Detonation Marks",
+      "tags": [
+        "beesmas2026",
+        "HC421"
+      ],
+      "bonus": "Marks lob Buzz Bomb when first activated",
+      "reward": "5 Micro-Converter",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "HN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "CP",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "the_diligent",
+      "name": "The Diligent",
+      "tags": [
+        "beesmas2026",
+        "HC422",
+        "mutation"
+      ],
+      "bonus": "+50% Unique Instant Bee Gather Conversion",
+      "reward": "5 Micro-Converter",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "FZ",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "DN",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "VC",
+          "gifted": false,
+          "mutation": "g"
+        }
+      ]
+    },
+    {
+      "id": "getting_revenge",
+      "name": "Getting Revenge",
+      "tags": [
+        "beesmas2026",
+        "HC423"
+      ],
+      "bonus": "+15% White Pollen · +15% Red Pollen · +5% Unique Instant Conversion · -30% Blue Pollen",
+      "reward": "10 Stinger",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "PR",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "VC",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BK",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "chain_of_command",
+      "name": "Chain Of Command",
+      "tags": [
+        "beesmas2026",
+        "HC424",
+        "gifted"
+      ],
+      "bonus": "Token Links lob Buzz Bomb",
+      "reward": "1 Tropical Drink",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "CM",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "SH",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -2,
+          "bee": "CM",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "anger_unmanagement",
+      "name": "Anger Unmanagement",
+      "tags": [
+        "beesmas2026",
+        "HC425",
+        "mutation"
+      ],
+      "bonus": "Rage grants +10% Critical Power per stack",
+      "reward": "5 Stinger",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "RG",
+          "gifted": false,
+          "mutation": "a"
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "LK",
+          "gifted": false,
+          "mutation": "a"
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "RG",
+          "gifted": false,
+          "mutation": "a"
+        }
+      ]
+    },
+    {
+      "id": "the_furious",
+      "name": "The Furious",
+      "tags": [
+        "beesmas2026",
+        "HC426",
+        "mutation",
+        "gifted"
+      ],
+      "bonus": "Rage grants +1% Super Crit Chance per stack",
+      "reward": "3 Hard Wax",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "PR",
+          "gifted": true,
+          "mutation": "cc"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "RG",
+          "gifted": true,
+          "mutation": "cc"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "RG",
+          "gifted": true,
+          "mutation": "cc"
+        }
+      ]
+    },
+    {
+      "id": "candlestack",
+      "name": "Candlestack",
+      "tags": [
+        "beesmas2026",
+        "HC427"
+      ],
+      "bonus": "Bomb Combo grants +10% Flame Pollen per stack",
+      "reward": "1 Red Balloon",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "FI",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "FI",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "FI",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "better_off_alone",
+      "name": "Better Off Alone",
+      "tags": [
+        "beesmas2026",
+        "HC428",
+        "gifted"
+      ],
+      "bonus": "+5% Pollen · +5% Red Pollen · +5% White Pollen · +5% Blue Pollen · +5% Capacity · +5% Convert Rate · +5% Convert Rate At Hive · +5% Honey At Hive · +5% Honey From Tokens · +5% Unique Instant Conversion",
+      "reward": "1 Star Jelly",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DI",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "LI",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "DN",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "imploders",
+      "name": "Imploders",
+      "tags": [
+        "beesmas2026",
+        "HC429"
+      ],
+      "bonus": "+10% Bomb Pollen · +10% Bubble Pollen",
+      "reward": "5 Field Dice",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BB",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "HA",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "CM",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "tri_toss",
+      "name": "Tri-Toss",
+      "tags": [
+        "beesmas2026",
+        "HC430"
+      ],
+      "bonus": "+10% White Pollen · Buzz Bombs collected with Triangulate lob Buzz Bomb+",
+      "reward": "1 Loaded Dice",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "VC",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "CM",
+          "gifted": false,
+          "mutation": null
+        }
       ]
     },
     {
       "id": "goo_unit",
       "name": "Goo Unit",
-      "tags": ["quest", "beesmas2026"],
-      "bonus": "",
-      "reward": "",
+      "tags": [
+        "beesmas2026",
+        "HC431"
+      ],
+      "bonus": "+5% Honey Per Goo · +5% Honey From Tokens",
+      "reward": "25 Gumdrops",
       "cells": [
-        { "q": 0, "r": 0, "bee": "HN", "gifted": false, "mutation": null },
-        { "q": 1, "r": 0, "bee": "BR", "gifted": false, "mutation": null },
-        { "q": 2, "r": 0, "bee": "GM", "gifted": false, "mutation": null }
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "HN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BR",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "GM",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "bounce_brigade",
+      "name": "Bounce Brigade",
+      "tags": [
+        "beesmas2026",
+        "HC432"
+      ],
+      "bonus": "+2 Lob Bounces · +20% Lob Pollen",
+      "reward": "5 Jelly Beans",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BY",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "PR",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "boundary_bouncers",
+      "name": "Boundary Bouncers",
+      "tags": [
+        "beesmas2026",
+        "HC433"
+      ],
+      "bonus": "+1 Lob Field Boundary Bounce · +20% Lob Pollen",
+      "reward": "5 Jelly Beans",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "RS",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "CP",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -2,
+          "bee": "EX",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "the_pluckers",
+      "name": "The Pluckers",
+      "tags": [
+        "beesmas2026",
+        "HC434",
+        "gifted"
+      ],
+      "bonus": "+10% Bubble Pollen · Catching a Bloom Petal spawns a Bubble on the field",
+      "reward": "5 Pink Balloon",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "SY",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -2,
+          "bee": "TD",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "TD",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -3,
+          "bee": "ST",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "super_rangers",
+      "name": "Super Rangers",
+      "tags": [
+        "beesmas2026",
+        "HC435",
+        "gifted"
+      ],
+      "bonus": "Photon Bee learns Colorless Pulse · Colorless Pulse lobs Red and Blue Pulse · +25% Instant Pulse Conversion",
+      "reward": "1 Super Smoothie",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "CR",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "PH",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "CB",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "big_brothers",
+      "name": "Big Brothers",
+      "tags": [
+        "beesmas2026",
+        "HC436",
+        "gifted"
+      ],
+      "bonus": "+10% Pollen · +10% Bee Attack",
+      "reward": "5 Stinger",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "NJ",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BA",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -2,
+          "bee": "BR",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "feel_the_force",
+      "name": "Feel The Force",
+      "tags": [
+        "beesmas2026",
+        "HC437",
+        "mutation"
+      ],
+      "bonus": "+25% Bomb Pollen · +25% Unique Instant Bomb Conversion",
+      "reward": "5 Micro-Converter",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "LI",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BM",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "NJ",
+          "gifted": false,
+          "mutation": "g"
+        }
+      ]
+    },
+    {
+      "id": "the_kindlers",
+      "name": "The Kindlers",
+      "tags": [
+        "beesmas2026",
+        "HC438",
+        "mutation",
+        "gifted"
+      ],
+      "bonus": "Catching a Bloom Petal has a 50% chance to spawn a Flame on the field",
+      "reward": "3 Red Balloon",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "SY",
+          "gifted": true,
+          "mutation": "g"
+        },
+        {
+          "q": 1,
+          "r": -2,
+          "bee": "CP",
+          "gifted": true,
+          "mutation": "g"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "FI",
+          "gifted": true,
+          "mutation": "g"
+        }
+      ]
+    },
+    {
+      "id": "rest_azured",
+      "name": "Rest Azured",
+      "tags": [
+        "beesmas2026",
+        "HC439",
+        "mutation"
+      ],
+      "bonus": "+10% Blue Pollen · +10% Blue Bomb Pollen · +10% Bee Energy",
+      "reward": "1 Night Bell",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "NJ",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "DI",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "EX",
+          "gifted": false,
+          "mutation": "g"
+        }
+      ]
+    },
+    {
+      "id": "spelunky_pup",
+      "name": "Spelunky Pup",
+      "tags": [
+        "beesmas2026",
+        "HC440"
+      ],
+      "bonus": "Puppy Love lobs Treats",
+      "reward": "1 Atomic Treat",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "HN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "PU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "RS",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "petals_in_the_wind",
+      "name": "Petals in the Wind",
+      "tags": [
+        "beesmas2026",
+        "HC441",
+        "gifted"
+      ],
+      "bonus": "Blooms have a 5%-75% chance to lob White Boost. Chance increases with Bloom Level.",
+      "reward": "1 Bloom Shaker",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "FZ",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "SY",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "WN",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "natural_disaster",
+      "name": "Natural Disaster",
+      "tags": [
+        "beesmas2026",
+        "HC442"
+      ],
+      "bonus": "Tornado lobs Buzz Bombs+",
+      "reward": "5 Stinger",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "DN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "WN",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "brilliant_bombs",
+      "name": "Brilliant Bombs",
+      "tags": [
+        "beesmas2026",
+        "HC443",
+        "gifted"
+      ],
+      "bonus": "+10% Blue Pollen · +10% Bomb Pollen · Honey Gift lobs Buzz Bomb+",
+      "reward": "1 Glitter",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DM",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BK",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "DI",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "flames_of_fury",
+      "name": "Flames of Fury",
+      "tags": [
+        "beesmas2026",
+        "HC444",
+        "mutation",
+        "gifted"
+      ],
+      "bonus": "+10% Flame Pollen · Inferno lobs Rage · Rage grants +10% Flame Pollen per stack",
+      "reward": "3 Red Balloon",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "SP",
+          "gifted": true,
+          "mutation": "cc"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "RG",
+          "gifted": true,
+          "mutation": "cc"
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "SP",
+          "gifted": true,
+          "mutation": "cc"
+        }
+      ]
+    },
+    {
+      "id": "bet_it_all_on_boosts",
+      "name": "Bet It All On Boosts",
+      "tags": [
+        "beesmas2026",
+        "HC445",
+        "mutation",
+        "gifted"
+      ],
+      "bonus": "+3 Max Color Boost Stacks · x0.5 Color Boost duration",
+      "reward": "1 Atomic Treat",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "RL",
+          "gifted": true,
+          "mutation": "b"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "HA",
+          "gifted": true,
+          "mutation": "b"
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "HN",
+          "gifted": true,
+          "mutation": "b"
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "BK",
+          "gifted": true,
+          "mutation": "b"
+        }
+      ]
+    },
+    {
+      "id": "fleeting_focus",
+      "name": "Fleeting Focus",
+      "tags": [
+        "beesmas2026",
+        "HC446",
+        "mutation"
+      ],
+      "bonus": "+2 Max Focus Stacks · x0.5 Focus Duration",
+      "reward": "5 Whirligig",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BA",
+          "gifted": false,
+          "mutation": "b"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "LK",
+          "gifted": false,
+          "mutation": "b"
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "HA",
+          "gifted": false,
+          "mutation": "b"
+        }
+      ]
+    },
+    {
+      "id": "the_sprinters",
+      "name": "The Sprinters",
+      "tags": [
+        "beesmas2026",
+        "HC447",
+        "mutation"
+      ],
+      "bonus": "+2 Max Haste Stacks · x0.5 Haste Duration",
+      "reward": "5 Whirligig",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "SY",
+          "gifted": false,
+          "mutation": "b"
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "NJ",
+          "gifted": false,
+          "mutation": "b"
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "HA",
+          "gifted": false,
+          "mutation": "b"
+        }
+      ]
+    },
+    {
+      "id": "tenuous_collaboration",
+      "name": "Tenuous Collaboration",
+      "tags": [
+        "beesmas2026",
+        "HC448"
+      ],
+      "bonus": "Color Boosts grant +1% Pollen per stack · x0.75 Color Boost Duration",
+      "reward": "1 Purple Potion",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BK",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "CO",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "RA",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "RL",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "boosted_bombs",
+      "name": "Boosted Bombs",
+      "tags": [
+        "beesmas2026",
+        "HC449",
+        "mutation"
+      ],
+      "bonus": "+10% Bomb Pollen · Buzz Bombs have a 25-75% chance to lob Red or Blue Boost at random. Chance scales with bee lvl.",
+      "reward": "3 Smooth Dice",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BK",
+          "gifted": false,
+          "mutation": "b"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": "b"
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "RL",
+          "gifted": false,
+          "mutation": "b"
+        }
+      ]
+    },
+    {
+      "id": "balloon_barrage",
+      "name": "Balloon Barrage",
+      "tags": [
+        "beesmas2026",
+        "HC450",
+        "mutation"
+      ],
+      "bonus": "+10% Bomb Pollen · +10% Lob Pollen · Hitting a Balloon with a Tidal Wave always lobs a Buzz Bomb+",
+      "reward": "5 Whirligig",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BM",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BY",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "EX",
+          "gifted": false,
+          "mutation": "g"
+        }
+      ]
+    },
+    {
+      "id": "epic_jugglers",
+      "name": "Epic Jugglers",
+      "tags": [
+        "beesmas2026",
+        "HC451",
+        "mutation"
+      ],
+      "bonus": "+10% Lob Pollen · +10% Unique Lob Instant Conversion · +100% Epic Bee Ability Rate · Epic Bees lob Abilities instead of making Ability Tokens",
+      "reward": "1 Loaded Dice",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "SH",
+          "gifted": false,
+          "mutation": "b"
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "FR",
+          "gifted": false,
+          "mutation": "b"
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "EX",
+          "gifted": false,
+          "mutation": "b"
+        },
+        {
+          "q": 0,
+          "r": 3,
+          "bee": "CM",
+          "gifted": false,
+          "mutation": "b"
+        }
+      ]
+    },
+    {
+      "id": "gotta_go_fast",
+      "name": "Gotta Go Fast",
+      "tags": [
+        "beesmas2026",
+        "HC452",
+        "mutation"
+      ],
+      "bonus": "+1% Bee Movespeed · +5% Bee Attack Speed",
+      "reward": "3 Oil",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "HA",
+          "gifted": false,
+          "mutation": "ms"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "NJ",
+          "gifted": false,
+          "mutation": "ms"
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "LI",
+          "gifted": false,
+          "mutation": "ms"
+        }
+      ]
+    },
+    {
+      "id": "blitzkrieg_pop",
+      "name": "Blitzkrieg Pop",
+      "tags": [
+        "beesmas2026",
+        "HC453",
+        "mutation"
+      ],
+      "bonus": "Haste lobs Buzz Bomb · Haste spawns a Bubble on the Field",
+      "reward": "1 Black Balloon",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": "ms"
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "PR",
+          "gifted": false,
+          "mutation": "ms"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "TD",
+          "gifted": false,
+          "mutation": "ms"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "NJ",
+          "gifted": false,
+          "mutation": "ms"
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "HA",
+          "gifted": false,
+          "mutation": "ms"
+        }
+      ]
+    },
+    {
+      "id": "fast_fetchers",
+      "name": "Fast Fetchers",
+      "tags": [
+        "beesmas2026",
+        "HC454",
+        "mutation"
+      ],
+      "bonus": "+50% Lob Pollen · +25% Lob Speed",
+      "reward": "3 Oil",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "HA",
+          "gifted": false,
+          "mutation": "ms"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "PU",
+          "gifted": false,
+          "mutation": "ms"
+        },
+        {
+          "q": 2,
+          "r": -2,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": "ms"
+        }
+      ]
+    },
+    {
+      "id": "tiny_dancers",
+      "name": "Tiny Dancers",
+      "tags": [
+        "beesmas2026",
+        "HC455",
+        "mutation"
+      ],
+      "bonus": "+50% Lob Pollen · -40% Lob Size",
+      "reward": "1 Tropical Drink",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "PR",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BA",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 2,
+          "r": -2,
+          "bee": "BM",
+          "gifted": false,
+          "mutation": "g"
+        }
+      ]
+    },
+    {
+      "id": "rascal_traps",
+      "name": "Rascal Traps",
+      "tags": [
+        "beesmas2026",
+        "HC456"
+      ],
+      "bonus": "+1 Lob Field Boundary Bounce · +10% Red Bomb Pollen · Blooms lob Red Bomb",
+      "reward": "1 Bloom Shaker",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "RS",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "SY",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BS",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "bluems",
+      "name": "Bluems",
+      "tags": [
+        "beesmas2026",
+        "HC457"
+      ],
+      "bonus": "Blooms lob Blue Boost",
+      "reward": "1 Bloom Shaker",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BS",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "CO",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "SY",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "honey_buds",
+      "name": "Honey Buds",
+      "tags": [
+        "beesmas2026",
+        "HC458"
+      ],
+      "bonus": "+10% Honey From Tokens · Blooms lob Honey Gift",
+      "reward": "3 Enzymes",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "SY",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -2,
+          "bee": "ST",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "HN",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "duping_dippers",
+      "name": "Duping Dippers",
+      "tags": [
+        "beesmas2026",
+        "HC459",
+        "mutation"
+      ],
+      "bonus": "Bees lob one of their abilities when sipping from a Planter",
+      "reward": "1 Caustic Wax",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DG",
+          "gifted": false,
+          "mutation": "b"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BS",
+          "gifted": false,
+          "mutation": "b"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "SY",
+          "gifted": false,
+          "mutation": "b"
+        }
+      ]
+    },
+    {
+      "id": "cosmic_coconuts",
+      "name": "Cosmic Coconuts",
+      "tags": [
+        "beesmas2026",
+        "HC460",
+        "gifted"
+      ],
+      "bonus": "Catching a Coconut has a 50% chance to spawn a Shooting Star",
+      "reward": "10 Coconut",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "LK",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "FZ",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "CP",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "lobbing_links",
+      "name": "Lobbing Links",
+      "tags": [
+        "beesmas2026",
+        "HC461"
+      ],
+      "bonus": "Token Link lobs Buzz Bomb",
+      "reward": "5 Whirligig",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "RG",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -2,
+          "bee": "EX",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "MU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "SH",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "blunter_gatherers",
+      "name": "Blunter Gatherers",
+      "tags": [
+        "beesmas2026",
+        "HC462",
+        "mutation"
+      ],
+      "bonus": "+10% Blue Pollen · +10% Bee Gather Pollen · +5% Blue Bee Attack",
+      "reward": "3 Blue Extract",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "CO",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "FZ",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "BB",
+          "gifted": false,
+          "mutation": "g"
+        }
+      ]
+    },
+    {
+      "id": "hive_hustle",
+      "name": "Hive Hustle",
+      "tags": [
+        "beesmas2026",
+        "HC463",
+        "mutation"
+      ],
+      "bonus": "x1.2 Convert Rate at Hive",
+      "reward": "3 Enzymes",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "HN",
+          "gifted": false,
+          "mutation": "c"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "FE",
+          "gifted": false,
+          "mutation": "c"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BS",
+          "gifted": false,
+          "mutation": "c"
+        }
+      ]
+    },
+    {
+      "id": "loose_tooth",
+      "name": "Loose Tooth",
+      "tags": [
+        "beesmas2026",
+        "HC464",
+        "mutation"
+      ],
+      "bonus": "+1 Lion Bee Attack · Lion Bee has a tiny chance to lob a Stinger when attacking (increases with bee lvl)",
+      "reward": "10 Stinger",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "SH",
+          "gifted": false,
+          "mutation": "cc"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "LI",
+          "gifted": false,
+          "mutation": "cc"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "LI",
+          "gifted": false,
+          "mutation": "cc"
+        }
+      ]
+    },
+    {
+      "id": "extra_oomphers",
+      "name": "Extra Oomphers",
+      "tags": [
+        "beesmas2026",
+        "HC465",
+        "gifted"
+      ],
+      "bonus": "+25% Bomb Pollen",
+      "reward": "2 Hard Wax",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "NJ",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "RS",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "FR",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "liquid_gold",
+      "name": "Liquid Gold",
+      "tags": [
+        "beesmas2026",
+        "HC466",
+        "gifted"
+      ],
+      "bonus": "+1 Lob Field Boundary Bounce · Golden Bubbles lob Honey Gift",
+      "reward": "2 Oil",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DI",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "TD",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "HN",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "leafy_landmines",
+      "name": "Leafy Landmines",
+      "tags": [
+        "beesmas2026",
+        "HC467"
+      ],
+      "bonus": "Leaves lob Buzz Bomb+",
+      "reward": "3 Jelly Beans",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "LK",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "RS",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "blue_barrage",
+      "name": "Blue Barrage",
+      "tags": [
+        "beesmas2026",
+        "HC468",
+        "mutation"
+      ],
+      "bonus": "+10% Bomb Pollen · +10% Blue Bomb Pollen · Balloons lobs Blue Bomb when hit by a Lob",
+      "reward": "3 Blue Extract",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BY",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "BY",
+          "gifted": false,
+          "mutation": "g"
+        }
+      ]
+    },
+    {
+      "id": "instant_gratification",
+      "name": "Instant Gratification",
+      "tags": [
+        "beesmas2026",
+        "HC469",
+        "mutation",
+        "gifted"
+      ],
+      "bonus": "+10% White Pollen · +10% Unique Instant Conversion · +10% Honey From Instant Conversion",
+      "reward": "1 Caustic Wax",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "HN",
+          "gifted": true,
+          "mutation": "ic"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "VC",
+          "gifted": true,
+          "mutation": "ic"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "PR",
+          "gifted": true,
+          "mutation": "ic"
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "DN",
+          "gifted": true,
+          "mutation": "ic"
+        }
+      ]
+    },
+    {
+      "id": "pentamarks",
+      "name": "Pentamarks",
+      "tags": [
+        "beesmas2026",
+        "HC470",
+        "mutation",
+        "gifted"
+      ],
+      "bonus": "+5% Mark Ability Pollen · Catching 5 or more Marks in a Triangulate spawns a Shooting Star",
+      "reward": "1 Loaded Dice",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "VC",
+          "gifted": true,
+          "mutation": "g"
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "ST",
+          "gifted": true,
+          "mutation": "g"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BS",
+          "gifted": true,
+          "mutation": "g"
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "HA",
+          "gifted": true,
+          "mutation": "g"
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "VC",
+          "gifted": true,
+          "mutation": "g"
+        }
+      ]
+    },
+    {
+      "id": "frog_s_farewell",
+      "name": "Frog's Farewell",
+      "tags": [
+        "beesmas2026",
+        "HC471",
+        "mutation"
+      ],
+      "bonus": "+10% Bubble Pollen · +10% Bomb Pollen · Frogs lob Blue Bomb+ when they despawn · Gifted Frogs have a 5% chance to lob Inspire when they despawn",
+      "reward": "1 Swirled Wax",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "TD",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "TD",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "TD",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "BM",
+          "gifted": false,
+          "mutation": "g"
+        }
+      ]
+    },
+    {
+      "id": "greyscale",
+      "name": "Greyscale",
+      "tags": [
+        "beesmas2026",
+        "HC472"
+      ],
+      "bonus": "+10% White Pollen · +10% White Field Capacity · +10% Bomb Pollen",
+      "reward": "1 Tropical Drink",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BR",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "VC",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -2,
+          "bee": "SY",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "bullies",
+      "name": "Bullies",
+      "tags": [
+        "beesmas2026",
+        "HC473",
+        "mutation"
+      ],
+      "bonus": "x1.2 Bomb Pollen · +10% Unique Instant Conversion · +10% Bee Attack · -25% Baby Love Duration",
+      "reward": "5 Stinger",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "RS",
+          "gifted": false,
+          "mutation": "a"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BA",
+          "gifted": false,
+          "mutation": "a"
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "RS",
+          "gifted": false,
+          "mutation": "a"
+        }
+      ]
+    },
+    {
+      "id": "yellow_magic_orchestra",
+      "name": "Yellow Magic Orchestra",
+      "tags": [
+        "beesmas2026",
+        "HC474"
+      ],
+      "bonus": "Melody grants +25% Honey From Tokens · Melody has a 25% chance to lob Honey Gift",
+      "reward": "3 Enzymes",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "HA",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "HN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "MU",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "walk_on_the_wild_side",
+      "name": "Walk On The Wild Side",
+      "tags": [
+        "beesmas2026",
+        "HC475",
+        "gifted"
+      ],
+      "bonus": "x1.2 Capacity · Haste grants x1.05 Pollen per Stack · x0.5 Haste Duration",
+      "reward": "1 Caustic Wax",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "VI",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "LI",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "SP",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "MU",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "NJ",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "forever_young",
+      "name": "Forever Young",
+      "tags": [
+        "beesmas2026",
+        "HC476",
+        "mutation",
+        "gifted"
+      ],
+      "bonus": "Gifted Basic Bees with Ability Rate Mutations lob Inspire when gathering · x0.75 Pollen · x0.75 Inspire Duration · x0.75 Lob Size",
+      "reward": "1 Swirled Wax",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BS",
+          "gifted": true,
+          "mutation": "b"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BA",
+          "gifted": true,
+          "mutation": "b"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BS",
+          "gifted": true,
+          "mutation": "b"
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "DI",
+          "gifted": true,
+          "mutation": "b"
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "BS",
+          "gifted": true,
+          "mutation": "b"
+        }
+      ]
+    },
+    {
+      "id": "boom_boom_boom_boom",
+      "name": "Boom, Boom, Boom, Boom!!",
+      "tags": [
+        "beesmas2026",
+        "HC477",
+        "gifted"
+      ],
+      "bonus": "+10% Bomb Pollen · +10% Unique Instant Bomb Conversion · Bombs lob small copies of themselves",
+      "reward": "1 Black Balloon",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "CM",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BY",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "BM",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 3,
+          "r": 0,
+          "bee": "DM",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "puddle_buddies",
+      "name": "Puddle Buddies",
+      "tags": [
+        "beesmas2026",
+        "HC478"
+      ],
+      "bonus": "+10% Blue Field Capacity · +10% Blue Pollen",
+      "reward": "3 Blue Extract",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BB",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -2,
+          "bee": "TD",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 3,
+          "r": -3,
+          "bee": "CO",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "knock_on_wood",
+      "name": "Knock On Wood",
+      "tags": [
+        "beesmas2026",
+        "HC479"
+      ],
+      "bonus": "+10% Bomb Pollen · Catching a Coconut lobs a Buzz Bomb+",
+      "reward": "10 Coconut",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "CP",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "CM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "BS",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "furry_friends",
+      "name": "Furry Friends",
+      "tags": [
+        "beesmas2026",
+        "HC480"
+      ],
+      "bonus": "+10% Event Bee Pollen · +10% Capacity",
+      "reward": "1 Smooth Dice",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "TB",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BE",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "PU",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "wish_upon_a_mark",
+      "name": "Wish Upon a Mark",
+      "tags": [
+        "beesmas2026",
+        "HC481",
+        "gifted"
+      ],
+      "bonus": "+10% White Pollen · Standing in a Mark for 5 seconds spawns a Shooting Star",
+      "reward": "1 Glitter",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "ST",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "SH",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "CO",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 3,
+          "bee": "CP",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "sprout_slayers",
+      "name": "Sprout Slayers",
+      "tags": [
+        "beesmas2026",
+        "HC482",
+        "mutation"
+      ],
+      "bonus": "+10% Bee Gather Pollen · x2 Damage to Sprouts",
+      "reward": "3 Magic Bean",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "LK",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "RL",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "LI",
+          "gifted": false,
+          "mutation": "g"
+        }
+      ]
+    },
+    {
+      "id": "i_want_my_honey_and_i_want_it_now",
+      "name": "I Want My Honey And I Want It Now",
+      "tags": [
+        "beesmas2026",
+        "HC483",
+        "mutation",
+        "gifted"
+      ],
+      "bonus": "+10% Honey From Tokens · x1.2 Convert Rate",
+      "reward": "3 Enzymes",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "HN",
+          "gifted": true,
+          "mutation": "c"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "ST",
+          "gifted": true,
+          "mutation": "c"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "DI",
+          "gifted": true,
+          "mutation": "c"
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "GM",
+          "gifted": true,
+          "mutation": "c"
+        }
+      ]
+    },
+    {
+      "id": "fighter_jet",
+      "name": "Fighter Jet",
+      "tags": [
+        "beesmas2026",
+        "HC484",
+        "mutation",
+        "gifted"
+      ],
+      "bonus": "+10% White Pollen · +10% White Field Capacity · +10% Unique Instant Conversion · Triangulates lob Buzz Bomb+",
+      "reward": "1 White Balloon",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "VC",
+          "gifted": true,
+          "mutation": "ms"
+        },
+        {
+          "q": 1,
+          "r": -3,
+          "bee": "CM",
+          "gifted": true,
+          "mutation": "ms"
+        },
+        {
+          "q": 1,
+          "r": -2,
+          "bee": "CP",
+          "gifted": true,
+          "mutation": "ms"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "PR",
+          "gifted": true,
+          "mutation": "ms"
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "VC",
+          "gifted": true,
+          "mutation": "ms"
+        }
+      ]
+    },
+    {
+      "id": "trampoline",
+      "name": "Trampoline",
+      "tags": [
+        "beesmas2026",
+        "HC485"
+      ],
+      "bonus": "+1 Lob Field Boundary Bounce · +10% Triangulate Pollen · Lobs bounce off of Triangulates",
+      "reward": "10 Coconut",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "VC",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "VC",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "true_blue",
+      "name": "True Blue",
+      "tags": [
+        "beesmas2026",
+        "HC486"
+      ],
+      "bonus": "+10% Blue Pollen · +10% Blue Bomb Pollen · +10% Blue Field Capacity",
+      "reward": "3 Blue Extract",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "DI",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "FR",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "CO",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BK",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "NJ",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "BB",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "bubblegum_grenades",
+      "name": "Bubblegum Grenades",
+      "tags": [
+        "beesmas2026",
+        "HC487",
+        "gifted"
+      ],
+      "bonus": "+5% Honey Per Goo · Bubbles popped over Goo are empowered. They consume the Goo to collect more pollen, lob a Buzz Bomb+, and deal damage to nearby enemies.",
+      "reward": "1 Glue",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BB",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "ST",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "GM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "DM",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "degunkulation",
+      "name": "Degunkulation",
+      "tags": [
+        "beesmas2026",
+        "HC488",
+        "mutation",
+        "gifted"
+      ],
+      "bonus": "+10% White Pollen · Triangulates consume Goo to gain between x1.1-x2 Pollen",
+      "reward": "2 Glue",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "VC",
+          "gifted": true,
+          "mutation": "b"
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "VC",
+          "gifted": true,
+          "mutation": "b"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "HN",
+          "gifted": true,
+          "mutation": "b"
+        }
+      ]
+    },
+    {
+      "id": "on_the_mark",
+      "name": "On The Mark",
+      "tags": [
+        "beesmas2026",
+        "HC489",
+        "gifted"
+      ],
+      "bonus": "Hitting a Mark with a Petal Shuriken, Gummyball, or Tidal Wave lobs Buzz Bomb",
+      "reward": "3 Glue",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "CP",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "CP",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "FZ",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "the_accelerators",
+      "name": "The Accelerators",
+      "tags": [
+        "beesmas2026",
+        "HC490",
+        "gifted"
+      ],
+      "bonus": "Color Boosts grant an additional 10% Pollen of their color per stack · x0.5 Color Boost Duration",
+      "reward": "1 Purple Potion",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "RA",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "HA",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "CO",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "fleeting_tune",
+      "name": "Fleeting Tune",
+      "tags": [
+        "beesmas2026",
+        "HC491"
+      ],
+      "bonus": "Melody grants an additional +50% Critical Power · x0.5 Melody Duration",
+      "reward": "2 Oil",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "HA",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "EX",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "MU",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "the_overclockers",
+      "name": "The Overclockers",
+      "tags": [
+        "beesmas2026",
+        "HC492",
+        "gifted"
+      ],
+      "bonus": "x2 Duped Ability Pollen · +50% Unique Instant Duped Ability Conversion · x0.5 Duped Ability Token Duration",
+      "reward": "1 Robo Pass",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "HA",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "DG",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 2,
+          "bee": "NJ",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "aphid_hunters",
+      "name": "Aphid Hunters",
+      "tags": [
+        "beesmas2026",
+        "HC493"
+      ],
+      "bonus": "+5% Bee Attack · x2 Damage to Aphids · Aphids drop a Stinger",
+      "reward": "5 Stinger",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "LK",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "LI",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "CM",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "white_out",
+      "name": "White Out",
+      "tags": [
+        "beesmas2026",
+        "HC494",
+        "mutation"
+      ],
+      "bonus": "+20% Unique Instant Triangulate Conversion · +20% Unique Instant Bomb Conversion · Catching a lobbed Bomb has a 5% chance to lob White Boost",
+      "reward": "2 Glue",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "VC",
+          "gifted": false,
+          "mutation": "ic"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "FZ",
+          "gifted": false,
+          "mutation": "ic"
+        },
+        {
+          "q": 2,
+          "r": -2,
+          "bee": "BM",
+          "gifted": false,
+          "mutation": "ic"
+        }
+      ]
+    },
+    {
+      "id": "out_of_reach",
+      "name": "Out Of Reach",
+      "tags": [
+        "beesmas2026",
+        "HC495",
+        "gifted"
+      ],
+      "bonus": "+25% Lob Pollen · Token Link no longer collects Tokens · Token Link lobs Buzz Bomb+ twice",
+      "reward": "1 Atomic Treat",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "SH",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "EX",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "RG",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "fertile_fields",
+      "name": "Fertile Fields",
+      "tags": [
+        "beesmas2026",
+        "HC496",
+        "mutation"
+      ],
+      "bonus": "+1 Max Field Boost Stacks",
+      "reward": "1 Glitter",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BS",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BE",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "FE",
+          "gifted": false,
+          "mutation": "g"
+        },
+        {
+          "q": 3,
+          "r": 0,
+          "bee": "FZ",
+          "gifted": false,
+          "mutation": "g"
+        }
+      ]
+    },
+    {
+      "id": "double_time",
+      "name": "Double Time",
+      "tags": [
+        "beesmas2026",
+        "HC497",
+        "gifted"
+      ],
+      "bonus": "All Ability Tokens have a 10% chance to lob copies of themselves · x0.5 Ability Token Lifespan",
+      "reward": "5 Jelly Beans",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "ST",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "LK",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "DG",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "reaction_time",
+      "name": "Reaction Time",
+      "tags": [
+        "beesmas2026",
+        "HC498",
+        "gifted"
+      ],
+      "bonus": "x1.25 Capacity · x0.5 Ability Token Lifespan",
+      "reward": "10 Whirligig",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "LK",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "ST",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BK",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "HA",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "shuriken_shards",
+      "name": "Shuriken Shards",
+      "tags": [
+        "beesmas2026",
+        "HC499",
+        "gifted"
+      ],
+      "bonus": "Popping a Bubble with a Petal Shuriken or Tidal Wave lobs a Blue Bomb",
+      "reward": "3 Blue Extract",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "NJ",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BB",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "NJ",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "the_main_event",
+      "name": "The Main Event",
+      "tags": [
+        "beesmas2026",
+        "HC500"
+      ],
+      "bonus": "x1.05 Event Bee Pollen · x1.05 Bee Gather Pollen · x1.05 Capacity · x1.05 Convert Rate",
+      "reward": "1 Super Smoothie",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "GM",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "TB",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "BE",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "PH",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "FE",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "PU",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "bleached_boosters",
+      "name": "Bleached Boosters",
+      "tags": [
+        "beesmas2026",
+        "HC501",
+        "gifted"
+      ],
+      "bonus": "x1.05 White Pollen · x1.05 Bomb Pollen · x1.05 Coconut Field Pollen",
+      "reward": "1 Tropical Drink",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "LI",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "BM",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "FZ",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "BA",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "CP",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "culling_polygons",
+      "name": "Culling Polygons",
+      "tags": [
+        "beesmas2026",
+        "HC502",
+        "mutation"
+      ],
+      "bonus": "+20% Triangulate Pollen · Every Flame or Bubble caught in a Triangulate is consumed to lob a Buzz Bomb+",
+      "reward": "5 Micro-Converter",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "SP",
+          "gifted": false,
+          "mutation": "e"
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "VC",
+          "gifted": false,
+          "mutation": "e"
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "BB",
+          "gifted": false,
+          "mutation": "e"
+        }
+      ]
+    },
+    {
+      "id": "lobflation",
+      "name": "Lobflation",
+      "tags": [
+        "beesmas2026",
+        "HC503"
+      ],
+      "bonus": "+10% Capacity · +25% Lob Size",
+      "reward": "1 White Balloon",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BY",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 0,
+          "r": 1,
+          "bee": "HN",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "BY",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "cool_catchers",
+      "name": "Cool Catchers",
+      "tags": [
+        "beesmas2026",
+        "HC504"
+      ],
+      "bonus": "+1 Lob Bounce · +10% Lob Size · -10% Lob Speed",
+      "reward": "3 Jelly Beans",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "PU",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 0,
+          "bee": "CO",
+          "gifted": false,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": 1,
+          "bee": "FR",
+          "gifted": false,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "dazzling_drain",
+      "name": "Dazzling Drain",
+      "tags": [
+        "beesmas2026",
+        "HC505",
+        "gifted"
+      ],
+      "bonus": "x1.05 Convert Rate · Diamond Drain lobs 3 Blue Bomb+ · Diamond Drain lobs 3 Buzz Bomb+ · Diamond Drain lobs 3 Inspires",
+      "reward": "1 Glitter",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "BY",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "DI",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 2,
+          "r": -2,
+          "bee": "VC",
+          "gifted": true,
+          "mutation": null
+        },
+        {
+          "q": 3,
+          "r": -3,
+          "bee": "DI",
+          "gifted": true,
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "id": "fleeting_marks",
+      "name": "Fleeting Marks",
+      "tags": [
+        "beesmas2026",
+        "HC506",
+        "mutation",
+        "gifted"
+      ],
+      "bonus": "+2 Max Pollen Mark Stacks · +2 Max Honey Mark Stacks · x0.75 Pollen Mark Duration · x0.75 Honey Mark Duration",
+      "reward": "20 Whirligig",
+      "cells": [
+        {
+          "q": 0,
+          "r": 0,
+          "bee": "CP",
+          "gifted": true,
+          "mutation": "ms"
+        },
+        {
+          "q": 1,
+          "r": -1,
+          "bee": "PR",
+          "gifted": true,
+          "mutation": "ms"
+        },
+        {
+          "q": 2,
+          "r": -1,
+          "bee": "HA",
+          "gifted": true,
+          "mutation": "ms"
+        },
+        {
+          "q": 2,
+          "r": 0,
+          "bee": "VC",
+          "gifted": true,
+          "mutation": "ms"
+        }
       ]
     }
   ]

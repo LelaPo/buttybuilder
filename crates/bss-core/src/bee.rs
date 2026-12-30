@@ -133,45 +133,59 @@ impl fmt::Display for BeeId {
     }
 }
 
-/// The 8 BSS bee mutation types (plus Any for requirements/wildcards).
+/// The 8 real BSS hive-combo mutation types (plus Any wildcard).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Mutation {
-    AttackPct,
-    AttackFlat,
-    ConvertPct,
-    ConvertFlat,
-    GatherPct,
-    GatherFlat,
-    Energy,
     AbilityRate,
+    Attack,
+    ConvertRate,
+    CriticalChance,
+    Energy,
+    GatherAmount,
+    InstantConversion,
+    Movespeed,
     Any,
 }
 
 impl Mutation {
     pub const fn code(self) -> &'static str {
         match self {
-            Self::AttackPct => "a%",
-            Self::AttackFlat => "a+",
-            Self::ConvertPct => "c%",
-            Self::ConvertFlat => "c+",
-            Self::GatherPct => "g%",
-            Self::GatherFlat => "g+",
-            Self::Energy => "e",
             Self::AbilityRate => "b",
+            Self::Attack => "a",
+            Self::ConvertRate => "c",
+            Self::CriticalChance => "cc",
+            Self::Energy => "e",
+            Self::GatherAmount => "g",
+            Self::InstantConversion => "ic",
+            Self::Movespeed => "ms",
             Self::Any => "?",
+        }
+    }
+
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::AbilityRate => "Ability Rate",
+            Self::Attack => "Attack",
+            Self::ConvertRate => "Convert Rate",
+            Self::CriticalChance => "Critical Chance",
+            Self::Energy => "Energy",
+            Self::GatherAmount => "Gather Amount",
+            Self::InstantConversion => "Instant Conversion",
+            Self::Movespeed => "Movespeed",
+            Self::Any => "Any",
         }
     }
 
     pub fn from_code(code: &str) -> Option<Self> {
         match code {
-            "a%" => Some(Self::AttackPct),
-            "a+" => Some(Self::AttackFlat),
-            "c%" => Some(Self::ConvertPct),
-            "c+" => Some(Self::ConvertFlat),
-            "g%" => Some(Self::GatherPct),
-            "g+" => Some(Self::GatherFlat),
-            "e" => Some(Self::Energy),
             "b" => Some(Self::AbilityRate),
+            "a" | "a%" | "a+" => Some(Self::Attack),
+            "c" | "c%" | "c+" => Some(Self::ConvertRate),
+            "cc" => Some(Self::CriticalChance),
+            "e" => Some(Self::Energy),
+            "g" | "g%" | "g+" => Some(Self::GatherAmount),
+            "ic" => Some(Self::InstantConversion),
+            "ms" => Some(Self::Movespeed),
             "?" => Some(Self::Any),
             _ => None,
         }
@@ -179,7 +193,8 @@ impl Mutation {
 
     /// Does `self` satisfy a combo mutation requirement `req`?
     pub const fn satisfies(self, req: Mutation) -> bool {
-        matches!((self, req), (_, Mutation::Any)) || matches!((self, req), (a, b) if a as u8 == b as u8)
+        matches!((self, req), (_, Mutation::Any))
+            || matches!((self, req), (a, b) if a as u8 == b as u8)
     }
 }
 
@@ -237,7 +252,7 @@ impl BeeSlot {
     }
 }
 
-/// Full 50-slot hive state (None = empty/locked-unowned slot).
+/// Full 50-slot hive state (None = empty/unowned slot).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hive {
     slots: [Option<BeeSlot>; HIVE_SLOTS],
