@@ -324,6 +324,8 @@ async fn post_solve(
             economy: &state_bg.economy,
             stagger: BSS_STAGGER,
             max_nodes,
+            desired_bees: vec![],
+            must_remove_slots: HiveMask::EMPTY,
         })
         .map_err(|e| e.to_string())?;
 

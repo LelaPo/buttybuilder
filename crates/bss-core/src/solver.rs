@@ -6,15 +6,40 @@ use crate::dsl::Action;
 use crate::economy::{EconomyData, PlayerBudget};
 use crate::hex::{ColumnStagger, HIVE_SLOTS, HiveMask, Slot};
 
+/// Minimum required count of a bee type in the final hive.
+/// Bees already placed for combos (or kept in locked/protected slots) count toward this total.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct DesiredBee {
+    pub bee: BeeId,
+    pub gifted: bool,
+    pub min_count: u8,
+}
+
+impl DesiredBee {
+    pub const fn new(bee: BeeId, gifted: bool, min_count: u8) -> Self {
+        Self {
+            bee,
+            gifted,
+            min_count,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct SolveRequest<'a> {
     pub hive: &'a Hive,
+    /// Non-overlapping Hive Combos that must be active in the final hive (may be empty).
     pub target_combos: Vec<&'a ComboDef>,
+    /// Minimum counts of specific bees desired in the final hive (may be empty).
+    pub desired_bees: Vec<DesiredBee>,
     /// Slots that cannot be moved OR overwritten by RJ.
     pub locked_slots: HiveMask,
     /// Slots whose current bees the player is willing to destroy/roll via RJ.
-    /// Locked slots are automatically excluded.
+    /// Locked slots are automatically excluded; `must_remove_slots` are automatically included.
     pub replaceable_slots: HiveMask,
+    /// Slots whose *original* bees must NOT survive in the final hive.
+    /// Never reused as swap sources; prioritized first when rolling new bees.
+    pub must_remove_slots: HiveMask,
     pub budget: PlayerBudget,
     pub economy: &'a EconomyData,
     pub stagger: ColumnStagger,
@@ -44,6 +69,9 @@ pub struct CostBreakdown {
 pub struct SolveSolution {
     pub placements: Vec<PlacedCombo>,
     pub actions: Vec<Action>,
+    /// Current positions of any `must_remove` bees that were not needed for RJ rolls
+    /// (free slots the player still wants to remove/replace manually).
+    pub remaining_removals: Vec<Slot>,
     pub cost: CostBreakdown,
     pub nodes_explored: u64,
 }
@@ -51,21 +79,23 @@ pub struct SolveSolution {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SolveError {
     NoFeasibleSolution,
-    EmptyTargetList,
+    EmptyGoal,
 }
 
 impl fmt::Display for SolveError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NoFeasibleSolution => write!(f, "no feasible non-overlapping placement found"),
-            Self::EmptyTargetList => write!(f, "target combo list is empty"),
+            Self::NoFeasibleSolution => write!(f, "no feasible plan found with given constraints"),
+            Self::EmptyGoal => write!(
+                f,
+                "provide at least one target combo, desired bee, or slot to remove"
+            ),
         }
     }
 }
 
 impl std::error::Error for SolveError {}
 
-/// Single required cell in a concrete non-overlapping combo layout.
 #[derive(Debug, Clone, Copy)]
 struct TargetCell {
     slot: Slot,
@@ -80,26 +110,41 @@ enum FillChoice {
     Roll,
 }
 
-/// Exact simulation state proving safety of swaps + rolls.
 struct TransitionPlan {
     actions: Vec<Action>,
+    remaining_removals: Vec<Slot>,
     swaps_used: u64,
     expected_rj: f64,
     mutations_needed: u64,
 }
 
-/// Penalty weight (in honey) for a missing required mutation (when no mutated bee exists).
-/// Large enough to strongly prefer reusing existing mutated bees via swaps.
+/// Large penalty for a missing required mutation (when no mutated bee exists).
 const MISSING_MUTATION_PENALTY: f64 = 1e15;
+/// Tiny tie-breaker encouraging plans that actually overwrite `must_remove` slots.
+const UNREMOVED_TIEBREAK: f64 = 1.0;
 
 pub fn solve(req: &SolveRequest<'_>) -> Result<SolveSolution, SolveError> {
-    if req.target_combos.is_empty() {
-        return Err(SolveError::EmptyTargetList);
+    if req.target_combos.is_empty()
+        && req.desired_bees.is_empty()
+        && req.must_remove_slots.is_empty()
+    {
+        return Err(SolveError::EmptyGoal);
     }
 
     let occupied = req.hive.occupied_mask();
     let locked = req.locked_slots;
-    let replaceable = req.replaceable_slots & !locked;
+    let must_remove = req.must_remove_slots & !locked & occupied;
+    let replaceable = (req.replaceable_slots | must_remove) & !locked;
+
+    // Normalize desired_bees: gifted requirements first so gifted supply satisfies gifted targets
+    // before surplus gifted bees count toward non-gifted targets.
+    let mut desired: Vec<DesiredBee> = req
+        .desired_bees
+        .iter()
+        .copied()
+        .filter(|d| d.min_count > 0)
+        .collect();
+    desired.sort_by_key(|d| (!d.gifted, d.bee));
 
     // Precompute valid placements per combo, filtering out locked-slot conflicts.
     let mut combo_options: Vec<(&ComboDef, Vec<(HiveMask, Vec<Slot>)>)> = req
@@ -113,7 +158,6 @@ pub fn solve(req: &SolveRequest<'_>) -> Result<SolveSolution, SolveError> {
                     if !mask.is_subset_of(occupied) {
                         return false;
                     }
-                    // Any locked slot covered by this combo MUST already satisfy its cell req.
                     for (cell, &slot) in combo.cells.iter().zip(slots.iter()) {
                         if locked.contains(slot) {
                             let Some(bs) = req.hive.get(slot) else {
@@ -142,8 +186,10 @@ pub fn solve(req: &SolveRequest<'_>) -> Result<SolveSolution, SolveError> {
         req,
         locked,
         replaceable,
+        must_remove,
+        desired,
         combo_options,
-        best_cost: f64::INFINITY,
+        best_score: f64::INFINITY,
         best_solution: None,
         nodes_explored: 0,
         chosen: Vec::with_capacity(req.target_combos.len()),
@@ -158,8 +204,10 @@ struct SearchCtx<'a, 'b> {
     req: &'a SolveRequest<'b>,
     locked: HiveMask,
     replaceable: HiveMask,
+    must_remove: HiveMask,
+    desired: Vec<DesiredBee>,
     combo_options: Vec<(&'b ComboDef, Vec<(HiveMask, Vec<Slot>)>)>,
-    best_cost: f64,
+    best_score: f64,
     best_solution: Option<SolveSolution>,
     nodes_explored: u64,
     chosen: Vec<(&'b ComboDef, HiveMask, Vec<Slot>)>,
@@ -179,8 +227,6 @@ impl<'a, 'b> SearchCtx<'a, 'b> {
             return;
         }
 
-        // Fast admissible check on partial layout: if required bees cannot even be supplied
-        // via unlocked bees + RJ, prune early.
         if !self.partial_layout_feasible() {
             return;
         }
@@ -188,8 +234,9 @@ impl<'a, 'b> SearchCtx<'a, 'b> {
         let combo = self.combo_options[idx].0;
         let opts_len = self.combo_options[idx].1.len();
 
-        // Order candidate placements by how many cells already match in place (strong heuristic).
-        let mut ranked: Vec<(usize, usize)> = (0..opts_len)
+        // Strong placement heuristic: prefer placements matching existing bees in place,
+        // and secondarily placements covering `must_remove` slots.
+        let mut ranked: Vec<(usize, usize, usize)> = (0..opts_len)
             .filter_map(|i| {
                 let (mask, ref slots) = self.combo_options[idx].1[i];
                 if mask.intersects(used_mask) {
@@ -200,18 +247,21 @@ impl<'a, 'b> SearchCtx<'a, 'b> {
                     .iter()
                     .zip(slots.iter())
                     .filter(|&(c, s)| {
-                        self.req
-                            .hive
-                            .get(*s)
-                            .is_some_and(|bs| bs.matches_req(c.bee, c.gifted, c.mutation))
+                        !self.must_remove.contains(*s)
+                            && self
+                                .req
+                                .hive
+                                .get(*s)
+                                .is_some_and(|bs| bs.matches_req(c.bee, c.gifted, c.mutation))
                     })
                     .count();
-                Some((i, matches))
+                let removes = (mask & self.must_remove).len() as usize;
+                Some((i, matches, removes))
             })
             .collect();
-        ranked.sort_by(|a, b| b.1.cmp(&a.1));
+        ranked.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| b.2.cmp(&a.2)));
 
-        for (i, _) in ranked {
+        for (i, _, _) in ranked {
             let (mask, slots) = self.combo_options[idx].1[i].clone();
             self.chosen.push((combo, mask, slots));
             self.search_combos(idx + 1, used_mask | mask);
@@ -219,9 +269,7 @@ impl<'a, 'b> SearchCtx<'a, 'b> {
         }
     }
 
-    /// Admissible lower bound on RJ honey cost for the currently placed partial combo cells.
     fn partial_layout_feasible(&self) -> bool {
-        let mut lb_honey = 0.0f64;
         let mut used_supply = HiveMask::EMPTY;
         for (combo, _, slots) in &self.chosen {
             for (cell, &slot) in combo.cells.iter().zip(slots.iter()) {
@@ -229,11 +277,12 @@ impl<'a, 'b> SearchCtx<'a, 'b> {
                     used_supply |= HiveMask::from_slot(slot);
                     continue;
                 }
-                if self
-                    .req
-                    .hive
-                    .get(slot)
-                    .is_some_and(|bs| bs.matches_req(cell.bee, cell.gifted, cell.mutation))
+                if !self.must_remove.contains(slot)
+                    && self
+                        .req
+                        .hive
+                        .get(slot)
+                        .is_some_and(|bs| bs.matches_req(cell.bee, cell.gifted, cell.mutation))
                 {
                     used_supply |= HiveMask::from_slot(slot);
                 }
@@ -263,6 +312,7 @@ impl<'a, 'b> SearchCtx<'a, 'b> {
             let supply = Slot::all()
                 .filter(|&s| {
                     !self.locked.contains(s)
+                        && !self.must_remove.contains(s)
                         && !used_supply.contains(s)
                         && self
                             .req
@@ -274,7 +324,7 @@ impl<'a, 'b> SearchCtx<'a, 'b> {
             if needed > supply {
                 let short = needed - supply;
                 let Some(h) = self.req.economy.expected_roll_honey(bee, gifted) else {
-                    return false; // unrollable bee deficit (Common/Event)
+                    return false;
                 };
                 extra_rj_slots_needed += short;
                 deficit_honey += h * (short as f64);
@@ -284,8 +334,7 @@ impl<'a, 'b> SearchCtx<'a, 'b> {
         if extra_rj_slots_needed > self.replaceable.len() as usize {
             return false;
         }
-        lb_honey += deficit_honey;
-        lb_honey < self.best_cost
+        deficit_honey < self.best_score
     }
 
     fn evaluate_layout(&mut self) {
@@ -306,7 +355,7 @@ impl<'a, 'b> SearchCtx<'a, 'b> {
             .fold(HiveMask::EMPTY, |acc, t| acc | HiveMask::from_slot(t.slot));
 
         let mut choices = vec![FillChoice::Roll; targets.len()];
-        let mut best_plan_for_layout: Option<(f64, TransitionPlan)> = None;
+        let mut best_for_layout: Option<(f64, f64, TransitionPlan)> = None;
 
         self.solve_transition(
             0,
@@ -315,12 +364,12 @@ impl<'a, 'b> SearchCtx<'a, 'b> {
             HiveMask::EMPTY,
             &mut choices,
             0.0,
-            &mut best_plan_for_layout,
+            &mut best_for_layout,
         );
 
-        if let Some((total_cost, plan)) = best_plan_for_layout {
-            if total_cost < self.best_cost {
-                self.best_cost = total_cost;
+        if let Some((score, total_honey_equiv, plan)) = best_for_layout {
+            if score < self.best_score {
+                self.best_score = score;
                 let placements = self
                     .chosen
                     .iter()
@@ -339,12 +388,13 @@ impl<'a, 'b> SearchCtx<'a, 'b> {
                 self.best_solution = Some(SolveSolution {
                     placements,
                     actions: plan.actions,
+                    remaining_removals: plan.remaining_removals,
                     cost: CostBreakdown {
                         swaps_used: plan.swaps_used,
                         swapper_tickets,
                         expected_rj: plan.expected_rj,
                         expected_rj_honey,
-                        total_honey_equiv: total_cost,
+                        total_honey_equiv,
                         mutations_needed: plan.mutations_needed,
                     },
                     nodes_explored: self.nodes_explored,
@@ -362,9 +412,12 @@ impl<'a, 'b> SearchCtx<'a, 'b> {
         used_sources: HiveMask,
         choices: &mut [FillChoice],
         rj_honey_so_far: f64,
-        best: &mut Option<(f64, TransitionPlan)>,
+        best: &mut Option<(f64, f64, TransitionPlan)>,
     ) {
-        let cap = best.as_ref().map(|(c, _)| *c).unwrap_or(self.best_cost);
+        let cap = best
+            .as_ref()
+            .map(|(s, _, _)| *s)
+            .unwrap_or(self.best_score);
         if rj_honey_so_far >= cap {
             return;
         }
@@ -374,24 +427,29 @@ impl<'a, 'b> SearchCtx<'a, 'b> {
                 self.req.hive,
                 targets,
                 choices,
+                &self.desired,
                 self.locked,
                 self.replaceable,
+                self.must_remove,
                 self.req.economy,
             ) {
-                let total = plan.expected_rj * self.req.economy.rj_honey_cost
+                let total_honey = plan.expected_rj * self.req.economy.rj_honey_cost
                     + self
                         .req
                         .economy
                         .swappers_honey_equiv(plan.swaps_used, self.req.budget)
                     + (plan.mutations_needed as f64) * MISSING_MUTATION_PENALTY;
-                if total < cap {
-                    *best = Some((total, plan));
+                let score =
+                    total_honey + (plan.remaining_removals.len() as f64) * UNREMOVED_TIEBREAK;
+                if score < cap {
+                    *best = Some((score, total_honey, plan));
                 }
             }
             return;
         }
 
         let t = targets[idx];
+        let cur_slot_usable = !self.must_remove.contains(t.slot);
         let cur_slot_matches = self
             .req
             .hive
@@ -415,8 +473,8 @@ impl<'a, 'b> SearchCtx<'a, 'b> {
             return;
         }
 
-        // 2. Keep in place (0 swaps, 0 RJ) — tried first for tightest upper bound!
-        if cur_slot_matches && !used_sources.contains(t.slot) {
+        // 2. Keep in place (0 swaps, 0 RJ) unless the slot is marked `must_remove`.
+        if cur_slot_usable && cur_slot_matches && !used_sources.contains(t.slot) {
             choices[idx] = FillChoice::Source(t.slot);
             self.solve_transition(
                 idx + 1,
@@ -429,15 +487,19 @@ impl<'a, 'b> SearchCtx<'a, 'b> {
             );
         }
 
-        // 3. Swap from another compatible unlocked source slot.
+        // 3. Swap from another compatible unlocked source slot (never from `must_remove`).
         //    Symmetry reduction:
         //    - Try ALL compatible sources inside `target_mask` (they can close cycles!).
-        //    - Outside `target_mask`, try at most ONE replaceable representative and ONE protected representative.
+        //    - Outside `target_mask`, try at most ONE replaceable and ONE protected representative.
         let mut outside_rep_tried = false;
         let mut outside_prot_tried = false;
 
         for s in Slot::all() {
-            if s == t.slot || self.locked.contains(s) || used_sources.contains(s) {
+            if s == t.slot
+                || self.locked.contains(s)
+                || self.must_remove.contains(s)
+                || used_sources.contains(s)
+            {
                 continue;
             }
             let Some(bs) = self.req.hive.get(s) else {
@@ -472,7 +534,7 @@ impl<'a, 'b> SearchCtx<'a, 'b> {
             );
         }
 
-        // 4. Fill via Royal Jelly roll (only if bee is rollable; mutation adds manual MT step).
+        // 4. Fill via Royal Jelly roll.
         if let Some(honey) = self.req.economy.expected_roll_honey(t.bee, t.gifted) {
             let mut_pen = if t.mutation.is_some() {
                 MISSING_MUTATION_PENALTY
@@ -495,29 +557,30 @@ impl<'a, 'b> SearchCtx<'a, 'b> {
     }
 }
 
-/// Convert a concrete source/roll assignment into an explicit, verified sequence of
-/// `SW`, `RJ`, and `MT` actions.
-///
-/// Guarantees:
-/// - Locked slots are never touched.
-/// - Non-replaceable bees are never destroyed by `RJ` (if a roll must land on a protected
-///   slot, a spare replaceable bee is swapped in first to rescue the protected bee).
-/// - Cycle moves of length `k` automatically emit exactly `k - 1` swaps.
+/// Convert a concrete combo assignment + desired bee counts + removal list into a verified
+/// sequence of `SW`, `RJ`, and `MT` actions.
+#[allow(clippy::too_many_arguments)]
 fn build_transition_plan(
     hive: &Hive,
     targets: &[TargetCell],
     choices: &[FillChoice],
+    desired: &[DesiredBee],
     locked: HiveMask,
     replaceable: HiveMask,
+    must_remove: HiveMask,
     economy: &EconomyData,
 ) -> Option<TransitionPlan> {
     let mut origin_at: [u8; HIVE_SLOTS] = core::array::from_fn(|i| i as u8);
     let mut pos_of: [u8; HIVE_SLOTS] = core::array::from_fn(|i| i as u8);
+    let mut state: [Option<BeeSlot>; HIVE_SLOTS] = core::array::from_fn(|i| {
+        let s = Slot::new(i as u8).unwrap();
+        hive.get(s)
+    });
 
     let mut actions = Vec::new();
     let mut swaps_used = 0u64;
 
-    // Phase 1: move every kept/matched bee to its target slot using swaps.
+    // Phase 1: move every kept/matched combo bee to its target slot using swaps.
     for (t, &choice) in targets.iter().zip(choices.iter()) {
         let FillChoice::Source(orig_src) = choice else {
             continue;
@@ -532,27 +595,22 @@ fn build_transition_plan(
         if locked.contains(s_a) || locked.contains(s_b) {
             return None;
         }
-        perform_swap(&mut origin_at, &mut pos_of, cur, dst);
+        perform_swap(&mut origin_at, &mut pos_of, &mut state, cur, dst);
         actions.push(Action::Swap { a: s_a, b: s_b });
         swaps_used += 1;
     }
 
-    // Slots whose bees must remain untouched from Phase 2 onward (locked + all placed sources).
+    // Slots committed to locked bees or placed combo sources.
     let mut fixed_positions = locked;
+    let mut combo_roll_slots = HiveMask::EMPTY;
     for (t, &choice) in targets.iter().zip(choices.iter()) {
-        if matches!(choice, FillChoice::Source(_)) {
-            fixed_positions |= HiveMask::from_slot(t.slot);
+        match choice {
+            FillChoice::Source(_) => fixed_positions |= HiveMask::from_slot(t.slot),
+            FillChoice::Roll => combo_roll_slots |= HiveMask::from_slot(t.slot),
         }
     }
 
-    // Phase 2: rescue any non-replaceable bee currently sitting on a slot slated for RJ.
-    let mut roll_slots = HiveMask::EMPTY;
-    for (t, &choice) in targets.iter().zip(choices.iter()) {
-        if matches!(choice, FillChoice::Roll) {
-            roll_slots |= HiveMask::from_slot(t.slot);
-        }
-    }
-
+    // Phase 2: rescue any non-replaceable bee sitting on a slot slated for a combo RJ roll.
     for (t, &choice) in targets.iter().zip(choices.iter()) {
         if !matches!(choice, FillChoice::Roll) {
             continue;
@@ -562,14 +620,20 @@ fn build_transition_plan(
         if replaceable.contains(orig_here) {
             continue;
         }
-        let rescue_pos = Slot::all().find(|&p| {
-            if fixed_positions.contains(p) || roll_slots.contains(p) {
-                return false;
-            }
-            let orig_p = Slot::new(origin_at[p.index() as usize]).unwrap();
-            replaceable.contains(orig_p)
-        })?;
-        perform_swap(&mut origin_at, &mut pos_of, rescue_pos.index() as usize, dst);
+        // Prefer rescuing into a `must_remove` slot first, otherwise any safe replaceable slot.
+        let rescue_pos = find_rescue_slot(
+            &origin_at,
+            fixed_positions | combo_roll_slots,
+            must_remove,
+            replaceable,
+        )?;
+        perform_swap(
+            &mut origin_at,
+            &mut pos_of,
+            &mut state,
+            rescue_pos.index() as usize,
+            dst,
+        );
         actions.push(Action::Swap {
             a: rescue_pos,
             b: t.slot,
@@ -577,9 +641,11 @@ fn build_transition_plan(
         swaps_used += 1;
     }
 
-    // Phase 3: execute RJ rolls (and optional mutation notes) on safe slots.
+    // Phase 3: execute combo RJ rolls (and optional mutations).
     let mut expected_rj = 0.0f64;
     let mut mutations_needed = 0u64;
+    let mut overwritten_mask = HiveMask::EMPTY;
+
     for (t, &choice) in targets.iter().zip(choices.iter()) {
         if !matches!(choice, FillChoice::Roll) {
             continue;
@@ -590,6 +656,8 @@ fn build_transition_plan(
             return None;
         }
         expected_rj += e;
+        state[t.slot.index() as usize] = Some(BeeSlot::new(t.bee, t.gifted));
+        overwritten_mask |= HiveMask::from_slot(t.slot);
         actions.push(Action::Roll {
             slot: t.slot,
             target: t.bee,
@@ -598,6 +666,9 @@ fn build_transition_plan(
         });
         if let Some(m) = t.mutation {
             mutations_needed += 1;
+            if let Some(ref mut bs) = state[t.slot.index() as usize] {
+                bs.mutation = Some(m);
+            }
             actions.push(Action::Mutate {
                 slot: t.slot,
                 mutation: m,
@@ -605,27 +676,169 @@ fn build_transition_plan(
         }
     }
 
-    let _ = hive;
+    // Phase 4: satisfy `desired_bees` counts (reusing combo + kept bees first!).
+    if !desired.is_empty() {
+        let mut protected_for_desired = fixed_positions | overwritten_mask;
+        let mut deficits: Vec<(BeeId, bool, usize)> = Vec::new();
+
+        for d in desired {
+            // Find surviving bees matching `d` (never count un-overwritten `must_remove` bees!).
+            // Prioritize slots that are already fixed/combo-rolled, then protected, then replaceable.
+            let mut candidates: Vec<(Slot, u8)> = Slot::all()
+                .filter_map(|s| {
+                    let bs = state[s.index() as usize]?;
+                    let orig = Slot::new(origin_at[s.index() as usize]).unwrap();
+                    let is_overwritten = overwritten_mask.contains(s);
+                    if !is_overwritten && must_remove.contains(orig) {
+                        return None;
+                    }
+                    if !bs.matches_req(d.bee, d.gifted, None) {
+                        return None;
+                    }
+                    let tier = if (fixed_positions | overwritten_mask).contains(s) {
+                        0
+                    } else if !replaceable.contains(orig) {
+                        1
+                    } else {
+                        2
+                    };
+                    Some((s, tier))
+                })
+                .collect();
+            candidates.sort_by_key(|&(_, tier)| tier);
+
+            let mut have = 0usize;
+            for (s, _) in candidates {
+                if have >= d.min_count as usize {
+                    break;
+                }
+                protected_for_desired |= HiveMask::from_slot(s);
+                have += 1;
+            }
+            if have < d.min_count as usize {
+                deficits.push((d.bee, d.gifted, d.min_count as usize - have));
+            }
+        }
+
+        // Roll remaining deficits onto spare safe slots:
+        // priority 1: slots currently holding `must_remove` bees
+        // priority 2: other replaceable slots NOT reserved for combos/desired_bees
+        // (empty/unoccupied slots are not used unless present in `replaceable`).
+        for (bee, gifted, count) in deficits {
+            let e = economy.expected_rj(bee, gifted)?;
+            for _ in 0..count {
+                let target_slot = find_extra_roll_slot(
+                    &origin_at,
+                    &state,
+                    protected_for_desired,
+                    must_remove,
+                    replaceable,
+                )?;
+                let orig_here = Slot::new(origin_at[target_slot.index() as usize])?;
+                if !replaceable.contains(orig_here) {
+                    return None;
+                }
+                expected_rj += e;
+                state[target_slot.index() as usize] = Some(BeeSlot::new(bee, gifted));
+                overwritten_mask |= HiveMask::from_slot(target_slot);
+                protected_for_desired |= HiveMask::from_slot(target_slot);
+                actions.push(Action::Roll {
+                    slot: target_slot,
+                    target: bee,
+                    gifted,
+                    expected_rj: Some(e.round() as u64),
+                });
+            }
+        }
+    }
+
+    // Collect any `must_remove` bees that still survived because there were more removals than rolls.
+    let mut remaining_removals = Vec::new();
+    for s in Slot::all() {
+        if overwritten_mask.contains(s) {
+            continue;
+        }
+        let orig = Slot::new(origin_at[s.index() as usize]).unwrap();
+        if must_remove.contains(orig) {
+            remaining_removals.push(s);
+        }
+    }
 
     Some(TransitionPlan {
         actions,
+        remaining_removals,
         swaps_used,
         expected_rj,
         mutations_needed,
     })
 }
 
-fn perform_swap(origin_at: &mut [u8; HIVE_SLOTS], pos_of: &mut [u8; HIVE_SLOTS], a: usize, b: usize) {
+fn find_rescue_slot(
+    origin_at: &[u8; HIVE_SLOTS],
+    blocked: HiveMask,
+    must_remove: HiveMask,
+    replaceable: HiveMask,
+) -> Option<Slot> {
+    if let Some(s) = Slot::all().find(|&p| {
+        if blocked.contains(p) {
+            return false;
+        }
+        let orig_p = Slot::new(origin_at[p.index() as usize]).unwrap();
+        must_remove.contains(orig_p)
+    }) {
+        return Some(s);
+    }
+    Slot::all().find(|&p| {
+        if blocked.contains(p) {
+            return false;
+        }
+        let orig_p = Slot::new(origin_at[p.index() as usize]).unwrap();
+        replaceable.contains(orig_p)
+    })
+}
+
+fn find_extra_roll_slot(
+    origin_at: &[u8; HIVE_SLOTS],
+    state: &[Option<BeeSlot>; HIVE_SLOTS],
+    blocked: HiveMask,
+    must_remove: HiveMask,
+    replaceable: HiveMask,
+) -> Option<Slot> {
+    if let Some(s) = Slot::all().find(|&p| {
+        if blocked.contains(p) || state[p.index() as usize].is_none() {
+            return false;
+        }
+        let orig_p = Slot::new(origin_at[p.index() as usize]).unwrap();
+        must_remove.contains(orig_p)
+    }) {
+        return Some(s);
+    }
+    Slot::all().find(|&p| {
+        if blocked.contains(p) || state[p.index() as usize].is_none() {
+            return false;
+        }
+        let orig_p = Slot::new(origin_at[p.index() as usize]).unwrap();
+        replaceable.contains(orig_p)
+    })
+}
+
+fn perform_swap(
+    origin_at: &mut [u8; HIVE_SLOTS],
+    pos_of: &mut [u8; HIVE_SLOTS],
+    state: &mut [Option<BeeSlot>; HIVE_SLOTS],
+    a: usize,
+    b: usize,
+) {
     let orig_a = origin_at[a];
     let orig_b = origin_at[b];
     origin_at[a] = orig_b;
     origin_at[b] = orig_a;
     pos_of[orig_a as usize] = b as u8;
     pos_of[orig_b as usize] = a as u8;
+    state.swap(a, b);
 }
 
 /// Apply a generated action list onto a cloned hive for testing/UI step-through.
-/// Returns the resulting hive (assuming every RJ roll hits its target bee).
 pub fn simulate_plan(
     initial: &Hive,
     actions: &[Action],

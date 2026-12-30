@@ -281,6 +281,8 @@ fn cmd_solve(args: &[String]) -> Result<(), String> {
         economy: &econ,
         stagger: BSS_STAGGER,
         max_nodes,
+        desired_bees: vec![],
+        must_remove_slots: HiveMask::EMPTY,
     })
     .map_err(|e| e.to_string())?;
 
