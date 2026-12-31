@@ -73,6 +73,18 @@
     Event: '#1c402c'
   };
 
+  const BEE_COLOR_RU: Record<BeeMeta['color'], string> = {
+    Blue: 'Синяя',
+    Red: 'Красная',
+    Colorless: 'Белая'
+  };
+
+  const BEE_COLOR_HEX: Record<BeeMeta['color'], string> = {
+    Blue: '#4dabf7',
+    Red: '#ff6b6b',
+    Colorless: '#e9ecef'
+  };
+
   const MUTATIONS = [
     { code: '', label: 'Без мутации', color: '#ffffff' },
     { code: 'b', label: 'Ability Rate', color: '#b8a5ed' },
@@ -108,10 +120,13 @@
     fill: string;
     img: string | null;
     mutColor: string;
+    mutLabel: string;
     isLocked: boolean;
     isRep: boolean;
     isMustRm: boolean;
     comboTint: string | null;
+    comboName: string | null;
+    comboBonus: string | null;
     isRollTarget: boolean;
     isMutTarget: boolean;
     labelText: string;
@@ -154,6 +169,24 @@
   function clampInt(val: number, min: number, max: number): number {
     if (!Number.isFinite(val)) return min;
     return Math.max(min, Math.min(max, Math.round(val)));
+  }
+
+  function truncate(s: string, maxLen: number): string {
+    return s.length > maxLen ? `${s.slice(0, maxLen - 1)}…` : s;
+  }
+
+  function countGridBees(g: (BeeSlot | null)[][]): { total: number; gifted: number } {
+    let total = 0;
+    let gifted = 0;
+    for (let r = 0; r < HIVE_ROWS; r++) {
+      for (let c = 0; c < HIVE_COLS; c++) {
+        const bs = g[r][c];
+        if (!bs) continue;
+        total++;
+        if (bs.gifted) gifted++;
+      }
+    }
+    return { total, gifted };
   }
 
   let meta = $state<MetaResponse | null>(null);
@@ -203,10 +236,21 @@
 
   let savedBuilds = $state<SavedBuild[]>([]);
   let saveName = $state('');
+  let showDslBox = $state(false);
   let fileInputEl = $state<HTMLInputElement | null>(null);
   let hydrated = $state(false);
   let scanTimer: number | null = null;
   let lastComboKeys = new Set<string>();
+
+  // Drag-painting state
+  let dragButton = $state<0 | 2 | null>(null);
+  let dragMarkAdd = $state(true);
+  let lastDraggedKey = '';
+
+  // Custom tooltip state
+  let hoveredKey = $state<string | null>(null);
+  let tipX = $state(0);
+  let tipY = $state(0);
 
   function hexCenter(col: number, row: number): { cx: number; cy: number } {
     const cx = PAD_X + col * (1.5 * HEX_R) + HEX_R;
@@ -228,21 +272,30 @@
     return pts.join(' ');
   }
 
-  function iconUrl(bee: string): string | null {
-    if (brokenIcons.has(bee)) return null;
-    return `/bees/${bee}.png`;
+  // Gifted shows gifted PNG sprite + crisp yellow border together!
+  function iconUrl(bee: string, gifted: boolean): string | null {
+    const gKey = `${bee}_gifted`;
+    if (gifted && !brokenIcons.has(gKey)) return `/bees/${gKey}.png`;
+    if (!brokenIcons.has(bee)) return `/bees/${bee}.png`;
+    return null;
   }
 
-  function markIconBroken(bee: string) {
-    if (brokenIcons.has(bee)) return;
+  function markIconBroken(bee: string, gifted: boolean) {
+    const key = gifted && !brokenIcons.has(`${bee}_gifted`) ? `${bee}_gifted` : bee;
+    if (brokenIcons.has(key)) return;
     const next = new Set(brokenIcons);
-    next.add(bee);
+    next.add(key);
     brokenIcons = next;
   }
 
   function mutColor(code: string | null | undefined): string {
     if (!code) return '#ffffff';
     return MUT_MAP.get(code)?.color ?? '#6ef2ff';
+  }
+
+  function mutLabel(code: string | null | undefined): string {
+    if (!code) return '';
+    return MUT_MAP.get(code)?.label ?? code;
   }
 
   function slotFill(bs: BeeSlot | null): string {
@@ -257,6 +310,9 @@
     return info.name.replace(/ Bee$/, '');
   }
 
+  // True when viewing a step AFTER the initial hive (prevents showing stale editing marks).
+  let isPlaybackStep = $derived(solveResult !== null && stepIndex >= 0);
+
   let activeGrid = $derived.by(() => {
     if (!solveResult || stepIndex < 0) return grid;
     const snap = solveResult.step_hives[stepIndex];
@@ -266,6 +322,16 @@
   let activeAction = $derived(
     solveResult && stepIndex >= 0 ? solveResult.actions[stepIndex] ?? null : null
   );
+
+  // Show ONLY combos that are ACTUALLY active on `activeGrid` at the current playback step!
+  let displayedCombos = $derived.by((): PlacedCombo[] => {
+    if (!solveResult) return liveCombos;
+    if (stepIndex < 0) return solveResult.initial_matches ?? liveCombos;
+    if (solveResult.step_matches && solveResult.step_matches[stepIndex]) {
+      return solveResult.step_matches[stepIndex];
+    }
+    return solveResult.final_matches ?? [];
+  });
 
   let hiveStats = $derived.by(() => {
     let total = 0;
@@ -289,19 +355,13 @@
     return { total, gifted, giftedTypes: giftedTypes.size, types: types.size, mutated };
   });
 
-  let displayedCombos = $derived<PlacedCombo[]>(
-    solveResult
-      ? stepIndex === solveResult.actions.length - 1 && solveResult.final_matches
-        ? solveResult.final_matches
-        : solveResult.placements
-      : liveCombos
-  );
-
-  let comboTintBySlot = $derived.by(() => {
-    const map = new Map<string, string>();
+  let comboMetaBySlot = $derived.by(() => {
+    const map = new Map<string, { color: string; name: string; bonus: string }>();
     displayedCombos.forEach((p, idx) => {
       const color = COMBO_COLORS[idx % COMBO_COLORS.length];
-      for (const s of p.slots) map.set(s, color);
+      for (const s of p.slots) {
+        map.set(s, { color, name: p.name, bonus: p.bonus ?? '' });
+      }
     });
     return map;
   });
@@ -314,6 +374,7 @@
         const key = slotKey(col, row);
         const { cx, cy } = hexCenter(col, row);
         const bs = activeGrid[row][col];
+        const cm = comboMetaBySlot.get(key);
         out.push({
           key,
           col,
@@ -325,12 +386,16 @@
           clipPts: hexPoints(cx, cy, HEX_CLIP),
           bs,
           fill: slotFill(bs),
-          img: bs ? iconUrl(bs.bee) : null,
+          img: bs ? iconUrl(bs.bee, bs.gifted) : null,
           mutColor: mutColor(bs?.mutation),
+          mutLabel: mutLabel(bs?.mutation),
           isLocked: locked.has(key),
-          isRep: replaceable.has(key),
-          isMustRm: mustRemove.has(key),
-          comboTint: comboTintBySlot.get(key) ?? null,
+          // Hide editing marks RJ/Remove while stepping through future states so they don't stick to new bees!
+          isRep: !isPlaybackStep && replaceable.has(key),
+          isMustRm: !isPlaybackStep && mustRemove.has(key),
+          comboTint: cm?.color ?? null,
+          comboName: cm?.name ?? null,
+          comboBonus: cm?.bonus ?? null,
           isRollTarget: activeAction?.kind === 'roll' && activeAction.slot === key,
           isMutTarget: activeAction?.kind === 'mutate' && activeAction.slot === key,
           labelText: bs ? `${bs.bee}${bs.gifted ? '*' : ''}` : ''
@@ -339,6 +404,14 @@
     }
     return out;
   });
+
+  let hoveredCell = $derived(
+    hoveredKey ? hexCells.find((c) => c.key === hoveredKey) ?? null : null
+  );
+
+  let hoveredBeeMeta = $derived(
+    hoveredCell?.bs ? beeMap.get(hoveredCell.bs.bee) ?? null : null
+  );
 
   let comboOutlines = $derived.by((): OutlineSegment[] => {
     const segs: OutlineSegment[] = [];
@@ -384,7 +457,6 @@
     return { x1: ca.cx, y1: ca.cy, x2: cb.cx, y2: cb.cy };
   });
 
-  // Filtered by hive color (All / Blue / Red / White), sorted high-tier first.
   let filteredBees = $derived.by((): BeeMeta[] => {
     const q = beeSearch.trim().toLowerCase();
     return (meta?.bees ?? [])
@@ -421,7 +493,7 @@
         pts: hexPoints(cx, cy, rMini - 0.5),
         bee: cell.bee,
         gifted: cell.gifted,
-        img: `/bees/${cell.bee}.png`
+        img: iconUrl(cell.bee, cell.gifted) ?? `/bees/${cell.bee}.png`
       }));
       const reqMut = c.cells.find((cell) => cell.mutation)?.mutation ?? null;
       const hasGifted = c.cells.some((cell) => cell.gifted);
@@ -452,12 +524,24 @@
     });
   });
 
-  function snapshotCurrentState(name: string): SavedBuild {
+  let tooltipStyle = $derived.by(() => {
+    const w = 230;
+    const h = 135;
+    const x = Math.min(window.innerWidth - w - 12, tipX + 16);
+    const y = Math.min(window.innerHeight - h - 12, Math.max(12, tipY + 14));
+    return `left: ${x}px; top: ${y}px;`;
+  });
+
+  function snapshotCurrentState(name: string, useActive = false): SavedBuild {
+    const src = useActive ? activeGrid : grid;
+    const counts = countGridBees(src);
     return {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      name,
+      name: truncate(name.trim(), 36),
       updatedAt: new Date().toLocaleString('ru-RU'),
-      hiveDsl: encodeHive(grid),
+      beeCount: counts.total,
+      giftedCount: counts.gifted,
+      hiveDsl: encodeHive(src),
       locked: Array.from(locked),
       replaceable: Array.from(replaceable),
       mustRemove: Array.from(mustRemove),
@@ -470,7 +554,8 @@
   }
 
   function applyBuild(b: SavedBuild) {
-    grid = decodeHive(b.hiveDsl);
+    const parsed = decodeHive(b.hiveDsl);
+    grid = parsed.map((row) => row.map((cell) => (cell ? { ...cell } : null)));
     hiveDslInput = encodeHive(grid);
     locked = new Set(b.locked ?? []);
     replaceable = new Set(b.replaceable ?? []);
@@ -487,7 +572,7 @@
   function persistAutosave() {
     if (!hydrated) return;
     try {
-      localStorage.setItem(STORAGE_AUTOSAVE, JSON.stringify(snapshotCurrentState('autosave')));
+      localStorage.setItem(STORAGE_AUTOSAVE, JSON.stringify(snapshotCurrentState('autosave', false)));
     } catch {
       // ignore storage quota errors
     }
@@ -502,8 +587,10 @@
   }
 
   function saveNamedBuild() {
-    const clean = saveName.trim() || `Сборка #${savedBuilds.length + 1}`;
-    const snap = snapshotCurrentState(clean);
+    const raw = saveName.trim();
+    const clean =
+      raw && !raw.startsWith('H1:') ? truncate(raw, 36) : `Сборка #${savedBuilds.length + 1}`;
+    const snap = snapshotCurrentState(clean, true);
     const existing = savedBuilds.findIndex((s) => s.name.toLowerCase() === clean.toLowerCase());
     if (existing !== -1) {
       const next = savedBuilds.slice();
@@ -522,7 +609,7 @@
     try {
       applyBuild(b);
       persistAutosave();
-      statusMsg = `Загружено: ${b.name}`;
+      statusMsg = `Загружено: ${truncate(b.name, 32)}`;
     } catch (e) {
       errorMsg = String(e);
     }
@@ -534,7 +621,7 @@
   }
 
   function exportJson() {
-    const blob = new Blob([JSON.stringify(snapshotCurrentState('buttybuilder-hive'), null, 2)], {
+    const blob = new Blob([JSON.stringify(snapshotCurrentState('buttybuilder-hive', true), null, 2)], {
       type: 'application/json'
     });
     const url = URL.createObjectURL(blob);
@@ -554,11 +641,27 @@
       const parsed = JSON.parse(text) as SavedBuild;
       applyBuild(parsed);
       persistAutosave();
-      statusMsg = `Импортировано из ${file.name}`;
+      statusMsg = `Импортировано: ${truncate(file.name, 32)}`;
     } catch (err) {
       errorMsg = `Ошибка импорта JSON: ${err}`;
     } finally {
       input.value = '';
+    }
+  }
+
+  function applyPlanToHive() {
+    if (!solveResult) return;
+    try {
+      grid = decodeHive(solveResult.after_hive);
+      syncDslFromGrid();
+      mustRemove = new Set();
+      replaceable = new Set();
+      resetPlayback();
+      persistAutosave();
+      scheduleAutoScan(true);
+      statusMsg = 'План применён в текущий улей.';
+    } catch (e) {
+      errorMsg = String(e);
     }
   }
 
@@ -627,14 +730,36 @@
     }
   }
 
-  // LMB = place bee (using brushGifted button) | Shift+LMB = toggle gifted on slot
-  // RMB = remove bee (clear slot)
-  function onHexLeftClick(col: number, row: number, e: MouseEvent) {
+  function applyHexAction(col: number, row: number, button: 0 | 2, shiftKey: boolean, isDrag: boolean) {
     const key = slotKey(col, row);
+    if (isDrag && key === lastDraggedKey) return;
+    lastDraggedKey = key;
+
+    // Right button: delete bee (paint mode) or clear mark (mark modes)
+    if (button === 2) {
+      if (tool !== 'paint') {
+        clearSlotMarks(key);
+        resetPlayback();
+        persistAutosave();
+        return;
+      }
+      if (!grid[row][col]) return;
+      const nextGrid = grid.map((r) => r.slice());
+      nextGrid[row][col] = null;
+      grid = nextGrid;
+      clearSlotMarks(key);
+      syncDslFromGrid();
+      resetPlayback();
+      persistAutosave();
+      scheduleAutoScan(false);
+      return;
+    }
+
+    // Left button in mark modes (drag paints consistent add/remove!)
     if (tool === 'lock') {
+      if (!isDrag) dragMarkAdd = !locked.has(key);
       const next = new Set(locked);
-      if (next.has(key)) next.delete(key);
-      else {
+      if (dragMarkAdd) {
         next.add(key);
         const rep = new Set(replaceable);
         rep.delete(key);
@@ -642,6 +767,8 @@
         const rm = new Set(mustRemove);
         rm.delete(key);
         mustRemove = rm;
+      } else {
+        next.delete(key);
       }
       locked = next;
       resetPlayback();
@@ -650,9 +777,10 @@
     }
     if (tool === 'replace') {
       if (locked.has(key)) return;
+      if (!isDrag) dragMarkAdd = !replaceable.has(key);
       const next = new Set(replaceable);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
+      if (dragMarkAdd) next.add(key);
+      else next.delete(key);
       replaceable = next;
       resetPlayback();
       persistAutosave();
@@ -660,18 +788,19 @@
     }
     if (tool === 'remove') {
       if (locked.has(key)) return;
+      if (!isDrag) dragMarkAdd = !mustRemove.has(key);
       const next = new Set(mustRemove);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
+      if (dragMarkAdd) next.add(key);
+      else next.delete(key);
       mustRemove = next;
       resetPlayback();
       persistAutosave();
       return;
     }
 
+    // Left button in paint mode
     const nextGrid = grid.map((r) => r.slice());
-    if (e.shiftKey && nextGrid[row][col]) {
-      // Quick toggle gifted on existing bee
+    if (shiftKey && nextGrid[row][col] && !isDrag) {
       const cur = nextGrid[row][col]!;
       nextGrid[row][col] = { ...cur, gifted: !cur.gifted };
     } else if (brushBee === '.') {
@@ -680,7 +809,7 @@
     } else {
       nextGrid[row][col] = {
         bee: brushBee,
-        gifted: e.shiftKey ? true : brushGifted,
+        gifted: shiftKey ? true : brushGifted,
         mutation: brushMutation || null,
         level: clampInt(brushLevel, 1, 25)
       };
@@ -692,25 +821,31 @@
     scheduleAutoScan(false);
   }
 
-  function onHexRightClick(col: number, row: number, e: MouseEvent) {
+  function onHexPointerDown(col: number, row: number, e: PointerEvent) {
+    if (e.button !== 0 && e.button !== 2) return;
     e.preventDefault();
-    const key = slotKey(col, row);
-    // In any mark mode, RMB clears the mark on that slot; in paint mode, RMB deletes the bee.
-    if (tool !== 'paint') {
-      clearSlotMarks(key);
-      resetPlayback();
-      persistAutosave();
-      return;
+    dragButton = e.button;
+    lastDraggedKey = '';
+    applyHexAction(col, row, e.button, e.shiftKey, false);
+  }
+
+  function onHexPointerEnter(col: number, row: number, e: PointerEvent) {
+    hoveredKey = slotKey(col, row);
+    tipX = e.clientX;
+    tipY = e.clientY;
+    if (dragButton !== null) {
+      applyHexAction(col, row, dragButton, e.shiftKey, true);
     }
-    if (!grid[row][col]) return;
-    const nextGrid = grid.map((r) => r.slice());
-    nextGrid[row][col] = null;
-    grid = nextGrid;
-    clearSlotMarks(key);
-    syncDslFromGrid();
-    resetPlayback();
-    persistAutosave();
-    scheduleAutoScan(false);
+  }
+
+  function onHexPointerMove(e: PointerEvent) {
+    tipX = e.clientX;
+    tipY = e.clientY;
+  }
+
+  function stopDrag() {
+    dragButton = null;
+    lastDraggedKey = '';
   }
 
   function pickBrushBee(code: string) {
@@ -852,8 +987,8 @@
           free_swappers: clampInt(availableSwappers, 0, 50),
           shop_swappers_bought: 0,
           ticket_honey_equiv: PRIORITY_TICKET_HONEY[priorityMode],
-          max_nodes: 250000,
-          time_limit_ms: 2500
+          max_nodes: 2000000,
+          time_limit_ms: 5000
         })
       });
       const data: SolveResponse = await res.json();
@@ -864,9 +999,6 @@
       solveResult = data;
       stepIndex = data.actions.length > 0 ? data.actions.length - 1 : -1;
       tab = 'plan';
-      if (data.timed_out) {
-        statusMsg = 'Достигнут лимит поиска — показан лучший найденный план.';
-      }
     } catch (e) {
       errorMsg = String(e);
     } finally {
@@ -884,7 +1016,7 @@
   }
 
   function showPngWip() {
-    statusMsg = 'Импорт улья из скриншота PNG в разработке (WIP) — будет распознавание по шаблонам 46 иконок.';
+    statusMsg = 'Импорт улья из скриншота PNG в разработке (WIP).';
   }
 
   onMount(async () => {
@@ -910,6 +1042,8 @@
     }
   });
 </script>
+
+<svelte:window onpointerup={stopDrag} onblur={stopDrag} />
 
 <div class="shell">
   <header class="topbar">
@@ -1007,7 +1141,6 @@
         </div>
       </div>
 
-      <!-- Clean unified metrics bar -->
       <div class="metrics-bar">
         <div class="metric-cell gold">
           <div class="metric-val">{hiveStats.gifted}</div>
@@ -1037,6 +1170,7 @@
           class="hive-svg"
           viewBox={`0 0 ${SVG_W} ${SVG_H}`}
           oncontextmenu={(e) => e.preventDefault()}
+          onpointerleave={() => (hoveredKey = null)}
         >
           <defs>
             <marker
@@ -1079,15 +1213,14 @@
           />
 
           {#each hexCells as cell (cell.key)}
-            <!-- svelte-ignore a11y_click_events_have_key_events -->
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <g
               class="hex-cell"
-              onclick={(e) => onHexLeftClick(cell.col, cell.row, e)}
-              oncontextmenu={(e) => onHexRightClick(cell.col, cell.row, e)}
+              onpointerdown={(e) => onHexPointerDown(cell.col, cell.row, e)}
+              onpointerenter={(e) => onHexPointerEnter(cell.col, cell.row, e)}
+              onpointermove={onHexPointerMove}
+              oncontextmenu={(e) => e.preventDefault()}
             >
-              <title>{cell.key}{cell.bs ? ` · ${shortBeeName(cell.bs.bee)}${cell.bs.gifted ? ' (Gifted)' : ''}` : ' · empty'}</title>
-
               <polygon
                 points={cell.innerPts}
                 fill={cell.fill}
@@ -1106,7 +1239,7 @@
                     height={HEX_CLIP * 2}
                     preserveAspectRatio="xMidYMid slice"
                     clip-path={`url(#clip-${cell.key})`}
-                    onerror={() => markIconBroken(cell.bs!.bee)}
+                    onerror={() => markIconBroken(cell.bs!.bee, cell.bs!.gifted)}
                   />
                 {:else}
                   <text
@@ -1248,9 +1381,9 @@
         </svg>
 
         {#if tool === 'paint'}
-          <div class="hint-line">ЛКМ — поставить · ПКМ — убрать · Shift+ЛКМ — переключить ★</div>
+          <div class="hint-line">Зажми ЛКМ — рисовать · ПКМ — стирать · Shift+ЛКМ — ★</div>
         {:else}
-          <div class="hint-line">ЛКМ — отметить слот · ПКМ — снять метку</div>
+          <div class="hint-line">Зажми ЛКМ — отметить · ПКМ — снять метку</div>
         {/if}
       </div>
 
@@ -1310,7 +1443,7 @@
           {/if}
         </button>
         <button class={tab === 'saves' ? 'tab active' : 'tab'} onclick={() => (tab = 'saves')}>
-          Сборки / DSL
+          Сборки
           {#if savedBuilds.length > 0}
             <span class="tab-badge">{savedBuilds.length}</span>
           {/if}
@@ -1319,7 +1452,6 @@
 
       {#if tab === 'bees'}
         <div class="panel-body">
-          <!-- Brush modifiers: Gifted button + Mutation + Custom Level Stepper -->
           <div class="chip-bar">
             <button
               class={brushGifted ? 'toggle on' : 'toggle'}
@@ -1361,13 +1493,12 @@
               class={brushBee === '.' ? 'active' : 'ghost'}
               onclick={() => pickBrushBee('.')}
               style="height: 30px; padding: 0 10px; font-size: 12px; margin-left: auto;"
-              title="Ластик (или просто ПКМ по пчеле)"
+              title="Ластик (или ПКМ по пчеле)"
             >
               Ластик
             </button>
           </div>
 
-          <!-- Search + Hive Color Filter (All / Blue / Red / White) -->
           <div class="row">
             <input
               class="search-input"
@@ -1414,7 +1545,7 @@
               >
                 <img
                   class={brushGifted ? 'bee-thumb gifted-ring' : 'bee-thumb'}
-                  src={`/bees/${b.code}.png`}
+                  src={iconUrl(b.code, brushGifted) ?? `/bees/${b.code}.png`}
                   alt={b.name}
                   loading="lazy"
                 />
@@ -1434,7 +1565,6 @@
         </div>
       {:else if tab === 'goals'}
         <div class="panel-body">
-          <!-- Solver settings with custom stepper -->
           <div class="settings-box">
             <div class="setting-row">
               <span><strong>Доступно свапперов</strong></span>
@@ -1513,7 +1643,6 @@
             </div>
           </div>
 
-          <!-- Desired Bees -->
           <div>
             <div class="section-head">
               <span>Нужные пчёлы</span>
@@ -1531,7 +1660,7 @@
                   <div class={d.gifted ? 'desired-chip gifted' : 'desired-chip'}>
                     <img
                       class={d.gifted ? 'gifted-ring' : ''}
-                      src={`/bees/${d.bee}.png`}
+                      src={iconUrl(d.bee, d.gifted) ?? `/bees/${d.bee}.png`}
                       alt={d.bee}
                     />
                     <span>{shortBeeName(d.bee)}{d.gifted ? ' ★' : ''} ×{d.min_count}</span>
@@ -1587,7 +1716,7 @@
                     <button class="bee-tile" onclick={() => addDesiredBee(b.code)}>
                       <img
                         class={desiredGifted ? 'bee-thumb gifted-ring' : 'bee-thumb'}
-                        src={`/bees/${b.code}.png`}
+                        src={iconUrl(b.code, desiredGifted) ?? `/bees/${b.code}.png`}
                         alt={b.name}
                         loading="lazy"
                       />
@@ -1599,7 +1728,6 @@
             {/if}
           </div>
 
-          <!-- All 204 Combos -->
           <div>
             <div class="section-head">
               <span>Комбо ({filteredComboViews.length} / {comboViews.length})</span>
@@ -1761,7 +1889,9 @@
                   ▶
                 </button>
               </div>
-              <span class="muted mono">{solveResult.nodes_explored} узлов</span>
+              <span class="muted mono">
+                {solveResult.elapsed_label ?? ''} · {solveResult.nodes_explored} узл.
+              </span>
             </div>
 
             <div class="steps">
@@ -1782,14 +1912,11 @@
               {/if}
             </div>
 
-            <div>
-              <div class="section-head">
-                <span>DSL плана (для LLM)</span>
-                <button style="padding: 4px 8px; font-size: 11px;" onclick={() => copyText(solveResult!.dsl, 'DSL плана')}>
-                  Копировать
-                </button>
-              </div>
-              <textarea rows="6" readonly value={solveResult.dsl}></textarea>
+            <div class="row" style="justify-content: space-between;">
+              <button class="primary" onclick={applyPlanToHive}>Применить к улью</button>
+              <button onclick={() => copyText(solveResult!.dsl, 'DSL плана')}>
+                Копировать DSL
+              </button>
             </div>
           {/if}
         </div>
@@ -1800,10 +1927,10 @@
               <span>Сохранённые ульи</span>
               <div class="tool-group">
                 <button style="padding: 4px 8px; font-size: 11px;" onclick={exportJson}>
-                  Экспорт JSON
+                  Экспорт
                 </button>
                 <button style="padding: 4px 8px; font-size: 11px;" onclick={() => fileInputEl?.click()}>
-                  Импорт JSON
+                  Импорт
                 </button>
                 <input
                   bind:this={fileInputEl}
@@ -1819,21 +1946,24 @@
               <input
                 class="search-input"
                 type="text"
-                placeholder="Название сборки (напр. Мой синий)..."
+                maxlength="36"
+                placeholder="Название сборки..."
                 bind:value={saveName}
               />
               <button class="primary" onclick={saveNamedBuild}>Сохранить</button>
             </div>
 
             {#if savedBuilds.length === 0}
-              <div class="muted">Пока нет сохранённых сборок. Текущий улей автосохраняется в браузере.</div>
+              <div class="muted">Нет сохранённых сборок. Текущий улей автосохраняется.</div>
             {:else}
               <div class="save-list">
                 {#each savedBuilds as b (b.id)}
                   <div class="save-item">
-                    <div style="min-width: 0;">
-                      <div><strong>{b.name}</strong></div>
-                      <div class="muted" style="font-size: 11px;">{b.updatedAt}</div>
+                    <div style="min-width: 0; flex: 1;">
+                      <div class="save-name">{b.name}</div>
+                      <div class="muted" style="font-size: 11px;">
+                        {b.beeCount ?? '?'} пчёл · {b.giftedCount ?? 0} ★ · {b.updatedAt}
+                      </div>
                     </div>
                     <div class="tool-group">
                       <button onclick={() => loadNamedBuild(b)}>Загрузить</button>
@@ -1845,22 +1975,87 @@
             {/if}
           </div>
 
-          <div>
-            <div class="section-head">
-              <span>Улей (H1 DSL)</span>
-              <div class="tool-group">
-                <button style="padding: 4px 8px; font-size: 11px;" onclick={() => copyText(encodeHive(grid), 'H1')}>
-                  Копировать
-                </button>
-                <button style="padding: 4px 8px; font-size: 11px;" onclick={applyHiveDsl}>
-                  Применить
-                </button>
-              </div>
+          <div style="border-top: 1px solid var(--border); padding-top: 10px;">
+            <div class="row" style="justify-content: space-between;">
+              <button class="ghost" style="padding: 4px 8px; font-size: 11.5px;" onclick={() => (showDslBox = !showDslBox)}>
+                {showDslBox ? '▾ Скрыть H1 DSL' : '▸ Показать H1 DSL'}
+              </button>
+              <button style="padding: 4px 8px; font-size: 11px;" onclick={() => copyText(encodeHive(grid), 'H1')}>
+                Копировать H1
+              </button>
             </div>
-            <textarea rows="3" bind:value={hiveDslInput}></textarea>
+            {#if showDslBox}
+              <textarea rows="3" style="margin-top: 8px;" bind:value={hiveDslInput}></textarea>
+              <div class="row" style="margin-top: 6px; justify-content: flex-end;">
+                <button onclick={applyHiveDsl}>Применить в сетку</button>
+              </div>
+            {/if}
           </div>
         </div>
       {/if}
     </section>
   </div>
 </div>
+
+<!-- Sleek built-in tooltip (replaces native browser title) -->
+{#if hoveredCell}
+  <div class="bee-tooltip" style={tooltipStyle}>
+    {#if hoveredCell.bs && hoveredBeeMeta}
+      <div class="tip-head">
+        <img
+          class={hoveredCell.bs.gifted ? 'tip-icon gifted' : 'tip-icon'}
+          src={hoveredCell.img ?? `/bees/${hoveredCell.bs.bee}.png`}
+          alt={hoveredBeeMeta.name}
+        />
+        <div style="min-width: 0;">
+          <div class="tip-title">{hoveredBeeMeta.name}</div>
+          <div class="tip-sub">
+            <span class="dot" style={`background: ${BEE_COLOR_HEX[hoveredBeeMeta.color]}`}></span>
+            <span>{BEE_COLOR_RU[hoveredBeeMeta.color]}</span>
+            <span>·</span>
+            <span>{hoveredBeeMeta.rarity}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tip-pills">
+        <span class="tip-pill mono">{hoveredCell.key}</span>
+        {#if hoveredCell.bs.level != null}
+          <span class="tip-pill">Ур. {hoveredCell.bs.level}</span>
+        {/if}
+        {#if hoveredCell.bs.gifted}
+          <span class="tip-pill gold">★ Gifted</span>
+        {/if}
+        {#if hoveredCell.bs.mutation}
+          <span
+            class="tip-pill"
+            style={`border-color: ${hoveredCell.mutColor}; color: ${hoveredCell.mutColor};`}
+          >
+            {hoveredCell.mutLabel}
+          </span>
+        {/if}
+        {#if hoveredCell.isLocked}
+          <span class="tip-pill" style="border-color: #f05a68; color: #ffb0b9;">Замок</span>
+        {:else if hoveredCell.isMustRm}
+          <span class="tip-pill" style="border-color: #ff922b; color: #ffc68f;">Удалить</span>
+        {:else if hoveredCell.isRep}
+          <span class="tip-pill" style="border-color: #3bd186; color: #9df0c6;">Можно RJ</span>
+        {/if}
+      </div>
+
+      {#if hoveredCell.comboName}
+        <div class="tip-combo">
+          <strong>{hoveredCell.comboName}</strong>
+          {#if hoveredCell.comboBonus}
+            <div style="color: #8fd3ff; font-size: 10.5px;">{hoveredCell.comboBonus}</div>
+          {/if}
+        </div>
+      {/if}
+    {:else}
+      <div class="tip-sub" style="margin-top: 0;">
+        <span class="tip-pill mono">{hoveredCell.key}</span>
+        <span>Пустой слот</span>
+      </div>
+    {/if}
+  </div>
+{/if}

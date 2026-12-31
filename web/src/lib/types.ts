@@ -79,6 +79,8 @@ export interface SolveResponse {
   ok: boolean;
   verified: boolean;
   timed_out?: boolean;
+  elapsed_ns?: number;
+  elapsed_label?: string;
   cost: {
     swaps_used: number;
     swapper_tickets: number;
@@ -89,6 +91,8 @@ export interface SolveResponse {
   };
   nodes_explored: number;
   placements: PlacedCombo[];
+  initial_matches?: PlacedCombo[];
+  step_matches?: PlacedCombo[][];
   final_matches?: PlacedCombo[];
   actions: ActionDto[];
   remaining_removals: string[];
@@ -110,6 +114,8 @@ export interface SavedBuild {
   id: string;
   name: string;
   updatedAt: string;
+  beeCount?: number;
+  giftedCount?: number;
   hiveDsl: string;
   locked: string[];
   replaceable: string[];
