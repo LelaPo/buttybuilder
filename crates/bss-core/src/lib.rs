@@ -14,8 +14,8 @@ pub use hex::{
     shape_placements,
 };
 pub use solver::{
-    CostBreakdown, DesiredBee, PlacedCombo, SolveError, SolveRequest, SolveSolution, simulate_plan,
-    solve,
+    AutoReplacePolicy, CostBreakdown, DesiredBee, PlacedCombo, SolveError, SolveRequest,
+    SolveSolution, SuggestedRemoval, simulate_plan, solve,
 };
 
 #[cfg(test)]
@@ -275,6 +275,7 @@ mod tests {
             stagger: BSS_STAGGER,
             max_nodes: Some(100_000),
             time_limit_ms: Some(5_000),
+            auto_replace: AutoReplacePolicy::disabled(),
         })
         .expect("should place Explosively Cool without touching Leafy Landmines");
 
@@ -321,6 +322,7 @@ mod tests {
             stagger: BSS_STAGGER,
             max_nodes: Some(50_000),
             time_limit_ms: Some(5_000),
+            auto_replace: AutoReplacePolicy::disabled(),
         })
         .expect("must terminate instantaneously with 0 cost");
 
@@ -354,6 +356,7 @@ mod tests {
             stagger: BSS_STAGGER,
             max_nodes: None,
             time_limit_ms: None,
+            auto_replace: AutoReplacePolicy::disabled(),
         })
         .expect("should solve in place");
 
@@ -390,6 +393,7 @@ mod tests {
             stagger: BSS_STAGGER,
             max_nodes: None,
             time_limit_ms: None,
+            auto_replace: AutoReplacePolicy::disabled(),
         })
         .unwrap();
         assert_eq!(sol_rj.cost.swaps_used, 0);
@@ -414,6 +418,7 @@ mod tests {
             stagger: BSS_STAGGER,
             max_nodes: None,
             time_limit_ms: None,
+            auto_replace: AutoReplacePolicy::disabled(),
         })
         .unwrap();
         assert_eq!(sol_sw.cost.swaps_used, 1);
@@ -455,6 +460,7 @@ mod tests {
             stagger: BSS_STAGGER,
             max_nodes: None,
             time_limit_ms: None,
+            auto_replace: AutoReplacePolicy::disabled(),
         })
         .expect("should rescue mythic and roll bomber");
 
@@ -494,6 +500,7 @@ mod tests {
             stagger: BSS_STAGGER,
             max_nodes: None,
             time_limit_ms: None,
+            auto_replace: AutoReplacePolicy::disabled(),
         })
         .expect("should pack both combos without overlap");
 
@@ -537,6 +544,7 @@ mod tests {
             stagger: BSS_STAGGER,
             max_nodes: None,
             time_limit_ms: None,
+            auto_replace: AutoReplacePolicy::disabled(),
         })
         .expect("should solve pure bee goal");
 
@@ -586,6 +594,7 @@ mod tests {
             stagger: BSS_STAGGER,
             max_nodes: None,
             time_limit_ms: None,
+            auto_replace: AutoReplacePolicy::disabled(),
         })
         .expect("should solve joint combo + bees");
 
@@ -624,6 +633,7 @@ mod tests {
             stagger: BSS_STAGGER,
             max_nodes: None,
             time_limit_ms: None,
+            auto_replace: AutoReplacePolicy::disabled(),
         })
         .expect("must re-roll bomber");
 
@@ -631,5 +641,85 @@ mod tests {
         assert!(sol.remaining_removals.is_empty());
         let after = simulate_plan(&hive, &sol.actions, HiveMask::EMPTY, must_remove).unwrap();
         assert!(leafy.matches_at(&after, &sol.placements[0].slots));
+    }
+    #[test]
+    fn solver_auto_suggests_cheap_rare_over_mythic_and_event() {
+        let econ = EconomyData::load(data_path("economy.json")).unwrap();
+        let catalog = ComboCatalog::load(data_path("combos.json")).unwrap();
+        let leafy = catalog.by_id("leafy_landmines").unwrap();
+
+        let mut hive = Hive::empty();
+        // Unmarked bees only! No user `replaceable_slots` specified.
+        let s_bm = Slot::from_col_row(1, 4).unwrap();
+        let s_lk = Slot::from_col_row(1, 5).unwrap();
+        let s_rs = Slot::from_col_row(2, 5).unwrap();
+        hive.set(s_bm, Some(BeeSlot::new(BeeId::Brave, false))); // cheap unmarked Rare (13M)
+        hive.set(s_lk, Some(BeeSlot::new(BeeId::Looker, false)));
+        hive.set(s_rs, Some(BeeSlot::new(BeeId::Rascal, false)));
+        hive.set(
+            Slot::from_col_row(0, 0).unwrap(),
+            Some(BeeSlot::new(BeeId::Buoyant, true)), // protected Mythic
+        );
+        hive.set(
+            Slot::from_col_row(0, 1).unwrap(),
+            Some(BeeSlot::new(BeeId::Tabby, false)), // irreplaceable Event
+        );
+
+        // Strict mode: fails cleanly because nothing is marked replaceable.
+        let strict = solve(&SolveRequest {
+            hive: &hive,
+            target_combos: vec![leafy],
+            desired_bees: vec![],
+            locked_slots: HiveMask::EMPTY,
+            reserved_slots: HiveMask::EMPTY,
+            replaceable_slots: HiveMask::EMPTY,
+            must_remove_slots: HiveMask::EMPTY,
+            auto_replace: AutoReplacePolicy::disabled(),
+            budget: PlayerBudget::default(),
+            economy: &econ,
+            stagger: BSS_STAGGER,
+            max_nodes: None,
+            time_limit_ms: Some(5_000),
+        });
+        assert!(strict.is_err());
+
+        // Auto-replace up to Epic: cleanly suggests sacrificing ONLY the cheap Brave bee!
+        let smart = solve(&SolveRequest {
+            hive: &hive,
+            target_combos: vec![leafy],
+            desired_bees: vec![],
+            locked_slots: HiveMask::EMPTY,
+            reserved_slots: HiveMask::EMPTY,
+            replaceable_slots: HiveMask::EMPTY,
+            must_remove_slots: HiveMask::EMPTY,
+            auto_replace: AutoReplacePolicy::up_to(Rarity::Epic),
+            budget: PlayerBudget::default(),
+            economy: &econ,
+            stagger: BSS_STAGGER,
+            max_nodes: None,
+            time_limit_ms: Some(5_000),
+        })
+        .expect("should auto-suggest replacing Brave bee");
+
+        assert_eq!(smart.suggested_removals.len(), 1);
+        assert_eq!(smart.suggested_removals[0].slot, s_bm);
+        assert_eq!(smart.suggested_removals[0].bee, BeeId::Brave);
+
+        let after = simulate_plan(
+            &hive,
+            &smart.actions,
+            HiveMask::EMPTY,
+            smart.effective_replaceable,
+        )
+        .unwrap();
+        assert!(leafy.matches_at(&after, &smart.placements[0].slots));
+        assert_eq!(
+            after.get(Slot::from_col_row(0, 0).unwrap()),
+            Some(BeeSlot::new(BeeId::Buoyant, true))
+        );
+        assert_eq!(
+            after.get(Slot::from_col_row(0, 1).unwrap()),
+            Some(BeeSlot::new(BeeId::Tabby, false))
+        );
     }
 }

@@ -9,9 +9,9 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use bss_core::{
-    Action, BSS_STAGGER, BeeId, ComboCatalog, DesiredBee, EconomyData, Hive, HiveMask,
-    PlayerBudget, SolveRequest, decode_hive, decode_plan, encode_hive, parse_slot, simulate_plan,
-    solve,
+    Action, AutoReplacePolicy, BSS_STAGGER, BeeId, ComboCatalog, DesiredBee, EconomyData, Hive,
+    HiveMask, PlayerBudget, Rarity, SolveRequest, decode_hive, decode_plan, encode_hive,
+    parse_slot, simulate_plan, solve,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -227,6 +227,12 @@ struct SolveApiRequest {
     #[serde(default = "default_true")]
     preserve_existing_combos: bool,
     #[serde(default)]
+    auto_replace_max_rarity: Option<String>,
+    #[serde(default = "default_true")]
+    protect_gifted: bool,
+    #[serde(default = "default_true")]
+    protect_mutated: bool,
+    #[serde(default)]
     free_swappers: u64,
     #[serde(default)]
     shop_swappers_bought: u64,
@@ -329,6 +335,20 @@ async fn post_solve(
         Err(e) => return bad_request(e),
     };
 
+    let max_rarity = match req.auto_replace_max_rarity.as_deref() {
+        None | Some("") | Some("none") => None,
+        Some("Rare") | Some("rare") => Some(Rarity::Rare),
+        Some("Epic") | Some("epic") => Some(Rarity::Epic),
+        Some("Legendary") | Some("legendary") => Some(Rarity::Legendary),
+        Some("Mythic") | Some("mythic") => Some(Rarity::Mythic),
+        Some(other) => return bad_request(format!("unknown auto_replace_max_rarity '{other}'")),
+    };
+    let auto_replace = AutoReplacePolicy {
+        max_rarity,
+        protect_gifted: req.protect_gifted,
+        protect_mutated: req.protect_mutated,
+    };
+
     let mut desired_bees = Vec::with_capacity(req.desired_bees.len());
     for dto in req.desired_bees {
         let Some(bee) = BeeId::from_code(dto.bee.trim()) else {
@@ -361,10 +381,8 @@ async fn post_solve(
                     continue;
                 }
                 if combo_ids.contains(&combo.id) {
-                    // Already active target combo: keep it in place at 0 cost.
                     locked |= mask;
                 } else {
-                    // Other active combo: STRICTLY RESERVE so NO new target combo can share its bees!
                     reserved |= mask;
                 }
             }
@@ -376,7 +394,6 @@ async fn post_solve(
         } else {
             parse_slots_mask(&replaceable_slots_raw)? & !hard_locked
         };
-        let effective_replaceable = (replaceable | must_remove) & !hard_locked;
 
         let mut targets = Vec::with_capacity(combo_ids.len());
         for id in &combo_ids {
@@ -395,6 +412,7 @@ async fn post_solve(
             reserved_slots: reserved,
             replaceable_slots: replaceable,
             must_remove_slots: must_remove,
+            auto_replace,
             budget,
             economy: &state_bg.economy,
             stagger: BSS_STAGGER,
@@ -403,10 +421,10 @@ async fn post_solve(
         })
         .map_err(|e| e.to_string())?;
 
-        let after = simulate_plan(&hive, &sol.actions, hard_locked, effective_replaceable)
+        let after = simulate_plan(&hive, &sol.actions, hard_locked, sol.effective_replaceable)
             .map_err(|e| format!("verification failed: {e}"))?;
 
-        let mut dsl_lines = Vec::with_capacity(sol.actions.len() + sol.placements.len() + 3);
+        let mut dsl_lines = Vec::with_capacity(sol.actions.len() + sol.placements.len() + 4);
         dsl_lines.push(format!(
             "OK swaps={} tickets={} rj={:.0} honey={} total={} mut={} nodes={} time={} partial={}",
             sol.cost.swaps_used,
@@ -428,6 +446,15 @@ async fn post_solve(
                 .join(",");
             dsl_lines.push(format!("P {} {}", p.combo_id, slots));
         }
+        if !sol.suggested_removals.is_empty() {
+            let sug = sol
+                .suggested_removals
+                .iter()
+                .map(|sr| format!("{}({})", sr.slot, sr.bee.code()))
+                .collect::<Vec<_>>()
+                .join(",");
+            dsl_lines.push(format!("SUG {sug}"));
+        }
         for act in &sol.actions {
             dsl_lines.push(act.encode());
         }
@@ -443,13 +470,13 @@ async fn post_solve(
         let after_dsl = encode_hive(&after);
         dsl_lines.push(format!("AFTER {after_dsl}"));
 
-        // Compute exact active combos at step -1 AND after every single step i.
         let initial_matches = active_matches_json(&state_bg.catalog, &hive);
         let mut step_hives = Vec::with_capacity(sol.actions.len());
         let mut step_matches = Vec::with_capacity(sol.actions.len());
         for i in 1..=sol.actions.len() {
-            let snap = simulate_plan(&hive, &sol.actions[..i], hard_locked, effective_replaceable)
-                .map_err(|e| e.to_string())?;
+            let snap =
+                simulate_plan(&hive, &sol.actions[..i], hard_locked, sol.effective_replaceable)
+                    .map_err(|e| e.to_string())?;
             step_matches.push(active_matches_json(&state_bg.catalog, &snap));
             step_hives.push(encode_hive(&snap));
         }
@@ -467,6 +494,7 @@ async fn post_solve(
                 "swapper_tickets": sol.cost.swapper_tickets,
                 "expected_rj": sol.cost.expected_rj,
                 "expected_rj_honey": sol.cost.expected_rj_honey,
+                "sacrifice_honey": sol.cost.sacrifice_honey,
                 "total_honey_equiv": sol.cost.total_honey_equiv,
                 "mutations_needed": sol.cost.mutations_needed,
             },
@@ -475,6 +503,13 @@ async fn post_solve(
                 "id": p.combo_id,
                 "name": p.combo_name,
                 "slots": p.slots.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+            })).collect::<Vec<_>>(),
+            "suggested_removals": sol.suggested_removals.iter().map(|sr| json!({
+                "slot": sr.slot.to_string(),
+                "bee": sr.bee.code(),
+                "gifted": sr.gifted,
+                "mutation": sr.mutation.map(|m| m.code()),
+                "bee_value_honey": sr.bee_value_honey,
             })).collect::<Vec<_>>(),
             "initial_matches": initial_matches,
             "step_matches": step_matches,

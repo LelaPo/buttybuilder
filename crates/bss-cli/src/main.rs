@@ -359,6 +359,7 @@ fn cmd_solve(args: &[String]) -> Result<(), String> {
         stagger: BSS_STAGGER,
         max_nodes,
         time_limit_ms,
+        auto_replace: bss_core::AutoReplacePolicy::disabled(),
     })
     .map_err(|e| e.to_string())?;
 
