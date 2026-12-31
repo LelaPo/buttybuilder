@@ -46,15 +46,15 @@
     [1, 0]   // 5: NE
   ];
 
-  const RARITY_ORDER: Rarity[] = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Event'];
-  const RARITY_SHORT: Record<Rarity, string> = {
-    Common: 'Common',
-    Rare: 'Rare',
-    Epic: 'Epic',
-    Legendary: 'Leg',
-    Mythic: 'Mythic',
-    Event: 'Event'
+  const RARITY_RANK: Record<Rarity, number> = {
+    Event: 0,
+    Mythic: 1,
+    Legendary: 2,
+    Epic: 3,
+    Rare: 4,
+    Common: 5
   };
+
   const RARITY_COLOR: Record<Rarity, string> = {
     Common: '#9b8d7a',
     Rare: '#8fa4c2',
@@ -63,6 +63,7 @@
     Mythic: '#b686ff',
     Event: '#57d48e'
   };
+
   const RARITY_FILL: Record<Rarity, string> = {
     Common: '#3d342a',
     Rare: '#283241',
@@ -85,13 +86,13 @@
   ];
   const MUT_MAP = new Map(MUTATIONS.map((m) => [m.code, m]));
 
-  // Hidden honey-equivalent weights for human-friendly priority buttons.
   const PRIORITY_TICKET_HONEY: Record<PriorityMode, number> = {
     save_swappers: 1e12,
     balanced: 1e9,
     save_honey: 2e7
   };
 
+  type HiveColorFilter = 'All' | 'Blue' | 'Red' | 'Colorless';
   type ComboFilter = 'all' | 'selected' | 'plain' | 'gifted' | 'mutation';
 
   interface HexCellView {
@@ -150,10 +151,14 @@
     );
   }
 
+  function clampInt(val: number, min: number, max: number): number {
+    if (!Number.isFinite(val)) return min;
+    return Math.max(min, Math.min(max, Math.round(val)));
+  }
+
   let meta = $state<MetaResponse | null>(null);
   let beeMap = $derived(new Map((meta?.bees ?? []).map((b) => [b.code, b])));
 
-  // Starts EMPTY like entering a fresh BSS hive builder!
   let grid = $state<(BeeSlot | null)[][]>(makeEmptyGrid());
   let hiveDslInput = $state(encodeHive(makeEmptyGrid()));
 
@@ -164,11 +169,12 @@
   let tab = $state<'bees' | 'goals' | 'plan' | 'saves'>('bees');
   let tool = $state<'paint' | 'lock' | 'replace' | 'remove'>('paint');
 
-  let brushBee = $state('BS');
+  let brushBee = $state('BY');
+  let brushGifted = $state(false);
   let brushMutation = $state('');
-  let brushLevel = $state('16');
+  let brushLevel = $state(16);
   let beeSearch = $state('');
-  let rarityFilter = $state<Rarity | 'All'>('All');
+  let colorFilter = $state<HiveColorFilter>('All');
 
   let showDesiredPicker = $state(false);
   let desiredSearch = $state('');
@@ -180,7 +186,6 @@
   let comboFilter = $state<ComboFilter>('all');
   let selectedCombos = $state<Set<string>>(new Set());
 
-  // Human-friendly solver budget settings.
   let availableSwappers = $state(0);
   let priorityMode = $state<PriorityMode>('balanced');
   let preserveExisting = $state(true);
@@ -196,7 +201,6 @@
   let stepIndex = $state(-1);
   let brokenIcons = $state<Set<string>>(new Set());
 
-  // Saved builds
   let savedBuilds = $state<SavedBuild[]>([]);
   let saveName = $state('');
   let fileInputEl = $state<HTMLInputElement | null>(null);
@@ -224,7 +228,6 @@
     return pts.join(' ');
   }
 
-  // Always use the normal bee icon (user requested yellow border instead of recolored gifted sprite).
   function iconUrl(bee: string): string | null {
     if (brokenIcons.has(bee)) return null;
     return `/bees/${bee}.png`;
@@ -264,7 +267,6 @@
     solveResult && stepIndex >= 0 ? solveResult.actions[stepIndex] ?? null : null
   );
 
-  // Live stats strip (dachazeyna-style)
   let hiveStats = $derived.by(() => {
     let total = 0;
     let gifted = 0;
@@ -382,20 +384,23 @@
     return { x1: ca.cx, y1: ca.cy, x2: cb.cx, y2: cb.cy };
   });
 
+  // Filtered by hive color (All / Blue / Red / White), sorted high-tier first.
   let filteredBees = $derived.by((): BeeMeta[] => {
     const q = beeSearch.trim().toLowerCase();
-    return (meta?.bees ?? []).filter((b) => {
-      if (rarityFilter !== 'All' && b.rarity !== rarityFilter) return false;
-      if (!q) return true;
-      return b.name.toLowerCase().includes(q) || b.code.toLowerCase().includes(q);
-    });
+    return (meta?.bees ?? [])
+      .filter((b) => {
+        if (colorFilter !== 'All' && b.color !== colorFilter) return false;
+        if (!q) return true;
+        return b.name.toLowerCase().includes(q) || b.code.toLowerCase().includes(q);
+      })
+      .sort((a, b) => RARITY_RANK[a.rarity] - RARITY_RANK[b.rarity] || a.name.localeCompare(b.name));
   });
 
   let filteredDesiredBees = $derived.by((): BeeMeta[] => {
     const q = desiredSearch.trim().toLowerCase();
-    return (meta?.bees ?? []).filter(
-      (b) => !q || b.name.toLowerCase().includes(q) || b.code.toLowerCase().includes(q)
-    );
+    return (meta?.bees ?? [])
+      .filter((b) => !q || b.name.toLowerCase().includes(q) || b.code.toLowerCase().includes(q))
+      .sort((a, b) => RARITY_RANK[a.rarity] - RARITY_RANK[b.rarity] || a.name.localeCompare(b.name));
   });
 
   let comboViews = $derived.by((): ComboView[] => {
@@ -472,7 +477,7 @@
     mustRemove = new Set(b.mustRemove ?? []);
     desiredBees = (b.desiredBees ?? []).map((d) => ({ ...d }));
     selectedCombos = new Set(b.selectedCombos ?? []);
-    availableSwappers = Number(b.availableSwappers) || 0;
+    availableSwappers = clampInt(Number(b.availableSwappers) || 0, 0, 50);
     priorityMode = b.priorityMode ?? 'balanced';
     preserveExisting = b.preserveExisting ?? true;
     resetPlayback();
@@ -588,14 +593,12 @@
         const newlyFormed = data.matches
           .filter((m) => !lastComboKeys.has(`${m.id}:${m.slots.join(',')}`))
           .map((m) => m.name);
-        if (newlyFormed.length > 0) {
-          showComboCelebration(newlyFormed);
-        }
+        if (newlyFormed.length > 0) showComboCelebration(newlyFormed);
       }
       lastComboKeys = newKeys;
       liveCombos = data.matches;
     } catch {
-      // ignore transient network errors during typing/painting
+      // ignore transient errors
     }
   }
 
@@ -606,8 +609,27 @@
     }, 90);
   }
 
-  // LMB = normal bee, RMB = gifted bee (with tool modes handled cleanly).
-  function paintHex(col: number, row: number, asGifted: boolean) {
+  function clearSlotMarks(key: string) {
+    if (locked.has(key)) {
+      const n = new Set(locked);
+      n.delete(key);
+      locked = n;
+    }
+    if (replaceable.has(key)) {
+      const n = new Set(replaceable);
+      n.delete(key);
+      replaceable = n;
+    }
+    if (mustRemove.has(key)) {
+      const n = new Set(mustRemove);
+      n.delete(key);
+      mustRemove = n;
+    }
+  }
+
+  // LMB = place bee (using brushGifted button) | Shift+LMB = toggle gifted on slot
+  // RMB = remove bee (clear slot)
+  function onHexLeftClick(col: number, row: number, e: MouseEvent) {
     const key = slotKey(col, row);
     if (tool === 'lock') {
       const next = new Set(locked);
@@ -646,19 +668,45 @@
       persistAutosave();
       return;
     }
-    const lvlNum = Number(brushLevel);
-    const nextBee: BeeSlot | null =
-      brushBee === '.'
-        ? null
-        : {
-            bee: brushBee,
-            gifted: asGifted,
-            mutation: brushMutation || null,
-            level: Number.isFinite(lvlNum) && lvlNum > 0 ? Math.min(25, Math.floor(lvlNum)) : null
-          };
+
     const nextGrid = grid.map((r) => r.slice());
-    nextGrid[row][col] = nextBee;
+    if (e.shiftKey && nextGrid[row][col]) {
+      // Quick toggle gifted on existing bee
+      const cur = nextGrid[row][col]!;
+      nextGrid[row][col] = { ...cur, gifted: !cur.gifted };
+    } else if (brushBee === '.') {
+      nextGrid[row][col] = null;
+      clearSlotMarks(key);
+    } else {
+      nextGrid[row][col] = {
+        bee: brushBee,
+        gifted: e.shiftKey ? true : brushGifted,
+        mutation: brushMutation || null,
+        level: clampInt(brushLevel, 1, 25)
+      };
+    }
     grid = nextGrid;
+    syncDslFromGrid();
+    resetPlayback();
+    persistAutosave();
+    scheduleAutoScan(false);
+  }
+
+  function onHexRightClick(col: number, row: number, e: MouseEvent) {
+    e.preventDefault();
+    const key = slotKey(col, row);
+    // In any mark mode, RMB clears the mark on that slot; in paint mode, RMB deletes the bee.
+    if (tool !== 'paint') {
+      clearSlotMarks(key);
+      resetPlayback();
+      persistAutosave();
+      return;
+    }
+    if (!grid[row][col]) return;
+    const nextGrid = grid.map((r) => r.slice());
+    nextGrid[row][col] = null;
+    grid = nextGrid;
+    clearSlotMarks(key);
     syncDslFromGrid();
     resetPlayback();
     persistAutosave();
@@ -671,7 +719,7 @@
   }
 
   function addDesiredBee(code: string) {
-    const cnt = Math.max(1, Math.min(50, Math.floor(Number(desiredCount) || 1)));
+    const cnt = clampInt(desiredCount, 1, 50);
     const idx = desiredBees.findIndex((d) => d.bee === code && d.gifted === desiredGifted);
     if (idx !== -1) {
       const next = desiredBees.slice();
@@ -801,7 +849,7 @@
           replaceable_slots: Array.from(replaceable),
           must_remove_slots: Array.from(mustRemove),
           preserve_existing_combos: preserveExisting,
-          free_swappers: Math.max(0, Number(availableSwappers) || 0),
+          free_swappers: clampInt(availableSwappers, 0, 50),
           shop_swappers_bought: 0,
           ticket_honey_equiv: PRIORITY_TICKET_HONEY[priorityMode],
           max_nodes: 250000,
@@ -919,7 +967,7 @@
         <div class="tool-group">
           <button
             class={tool === 'paint' ? 'icon-only active' : 'icon-only'}
-            title="Кисть (ЛКМ обычная, ПКМ gifted)"
+            title="Кисть (ЛКМ поставить, ПКМ убрать, Shift+ЛКМ переключить ★)"
             aria-label="Кисть"
             onclick={() => (tool = 'paint')}
           >
@@ -959,13 +1007,28 @@
         </div>
       </div>
 
-      <!-- dachazeyna-inspired live stats strip -->
-      <div class="hive-stats">
-        <span class="hstat gold"><strong>{hiveStats.gifted}</strong> Gifted</span>
-        <span class="hstat gold"><strong>{hiveStats.giftedTypes}</strong> Видов ★</span>
-        <span class="hstat"><strong>{hiveStats.types}</strong> Видов</span>
-        <span class="hstat"><strong>{hiveStats.mutated}</strong> С мут.</span>
-        <span class="hstat combo"><strong>{displayedCombos.length}</strong> Комбо</span>
+      <!-- Clean unified metrics bar -->
+      <div class="metrics-bar">
+        <div class="metric-cell gold">
+          <div class="metric-val">{hiveStats.gifted}</div>
+          <div class="metric-lbl">Gifted</div>
+        </div>
+        <div class="metric-cell gold">
+          <div class="metric-val">{hiveStats.giftedTypes}</div>
+          <div class="metric-lbl">Видов ★</div>
+        </div>
+        <div class="metric-cell">
+          <div class="metric-val">{hiveStats.types}</div>
+          <div class="metric-lbl">Видов</div>
+        </div>
+        <div class="metric-cell">
+          <div class="metric-val">{hiveStats.mutated}</div>
+          <div class="metric-lbl">С мут.</div>
+        </div>
+        <div class="metric-cell combo">
+          <div class="metric-val">{displayedCombos.length}</div>
+          <div class="metric-lbl">Комбо</div>
+        </div>
       </div>
 
       <div class="hive-stage">
@@ -1020,15 +1083,11 @@
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <g
               class="hex-cell"
-              onclick={() => paintHex(cell.col, cell.row, false)}
-              oncontextmenu={(e) => {
-                e.preventDefault();
-                paintHex(cell.col, cell.row, true);
-              }}
+              onclick={(e) => onHexLeftClick(cell.col, cell.row, e)}
+              oncontextmenu={(e) => onHexRightClick(cell.col, cell.row, e)}
             >
               <title>{cell.key}{cell.bs ? ` · ${shortBeeName(cell.bs.bee)}${cell.bs.gifted ? ' (Gifted)' : ''}` : ' · empty'}</title>
 
-              <!-- Base honeycomb hex; gifted gets crisp yellow border -->
               <polygon
                 points={cell.innerPts}
                 fill={cell.fill}
@@ -1142,7 +1201,6 @@
             </g>
           {/each}
 
-          <!-- Expressive glowing outer combo perimeters -->
           {#if comboOutlines.length > 0}
             <g filter="url(#combo-glow)" class="combo-glow-line" pointer-events="none">
               {#each comboOutlines as seg}
@@ -1190,7 +1248,9 @@
         </svg>
 
         {#if tool === 'paint'}
-          <div class="hint-line">ЛКМ — обычная пчела · ПКМ — gifted (жёлтая рамка)</div>
+          <div class="hint-line">ЛКМ — поставить · ПКМ — убрать · Shift+ЛКМ — переключить ★</div>
+        {:else}
+          <div class="hint-line">ЛКМ — отметить слот · ПКМ — снять метку</div>
         {/if}
       </div>
 
@@ -1259,30 +1319,55 @@
 
       {#if tab === 'bees'}
         <div class="panel-body">
+          <!-- Brush modifiers: Gifted button + Mutation + Custom Level Stepper -->
           <div class="chip-bar">
             <button
-              class={brushBee === '.' ? 'active' : ''}
-              onclick={() => pickBrushBee('.')}
-              style="padding: 5px 10px; font-size: 12px;"
+              class={brushGifted ? 'toggle on' : 'toggle'}
+              onclick={() => (brushGifted = !brushGifted)}
             >
-              Ластик
+              ★ Gifted
             </button>
-            <select bind:value={brushMutation} style="padding: 5px 8px; font-size: 12px;">
+
+            <select bind:value={brushMutation} style="height: 30px; padding: 0 9px; font-size: 12px;">
               {#each MUTATIONS as m}
                 <option value={m.code}>{m.label}</option>
               {/each}
             </select>
-            <input
-              type="number"
-              min="1"
-              max="25"
-              bind:value={brushLevel}
-              title="Уровень пчелы"
-              style="width: 60px; padding: 5px 7px; font-size: 12px;"
-            />
-            <span class="muted" style="font-size: 11px;">ЛКМ: обычная · ПКМ: ★</span>
+
+            <div class="stepper-wrap">
+              <span class="stepper-label">Ур.</span>
+              <div class="stepper">
+                <button
+                  type="button"
+                  disabled={brushLevel <= 1}
+                  onclick={() => (brushLevel = clampInt(brushLevel - 1, 1, 25))}
+                >−</button>
+                <input
+                  type="number"
+                  min="1"
+                  max="25"
+                  bind:value={brushLevel}
+                  onblur={() => (brushLevel = clampInt(brushLevel, 1, 25))}
+                />
+                <button
+                  type="button"
+                  disabled={brushLevel >= 25}
+                  onclick={() => (brushLevel = clampInt(brushLevel + 1, 1, 25))}
+                >+</button>
+              </div>
+            </div>
+
+            <button
+              class={brushBee === '.' ? 'active' : 'ghost'}
+              onclick={() => pickBrushBee('.')}
+              style="height: 30px; padding: 0 10px; font-size: 12px; margin-left: auto;"
+              title="Ластик (или просто ПКМ по пчеле)"
+            >
+              Ластик
+            </button>
           </div>
 
+          <!-- Search + Hive Color Filter (All / Blue / Red / White) -->
           <div class="row">
             <input
               class="search-input"
@@ -1292,19 +1377,32 @@
             />
             <div class="filter-pills">
               <button
-                class={rarityFilter === 'All' ? 'filter-pill active' : 'filter-pill'}
-                onclick={() => (rarityFilter = 'All')}
+                class={colorFilter === 'All' ? 'filter-pill active' : 'filter-pill'}
+                onclick={() => (colorFilter = 'All')}
               >
                 Все
               </button>
-              {#each RARITY_ORDER as r}
-                <button
-                  class={rarityFilter === r ? 'filter-pill active' : 'filter-pill'}
-                  onclick={() => (rarityFilter = r)}
-                >
-                  {RARITY_SHORT[r]}
-                </button>
-              {/each}
+              <button
+                class={colorFilter === 'Blue' ? 'filter-pill blue active' : 'filter-pill blue'}
+                onclick={() => (colorFilter = 'Blue')}
+              >
+                <span class="dot" style="background: #4dabf7"></span>
+                Синие
+              </button>
+              <button
+                class={colorFilter === 'Red' ? 'filter-pill red active' : 'filter-pill red'}
+                onclick={() => (colorFilter = 'Red')}
+              >
+                <span class="dot" style="background: #ff6b6b"></span>
+                Красные
+              </button>
+              <button
+                class={colorFilter === 'Colorless' ? 'filter-pill white active' : 'filter-pill white'}
+                onclick={() => (colorFilter = 'Colorless')}
+              >
+                <span class="dot" style="background: #e9ecef"></span>
+                Белые
+              </button>
             </div>
           </div>
 
@@ -1315,7 +1413,7 @@
                 onclick={() => pickBrushBee(b.code)}
               >
                 <img
-                  class="bee-thumb"
+                  class={brushGifted ? 'bee-thumb gifted-ring' : 'bee-thumb'}
                   src={`/bees/${b.code}.png`}
                   alt={b.name}
                   loading="lazy"
@@ -1336,18 +1434,38 @@
         </div>
       {:else if tab === 'goals'}
         <div class="panel-body">
-          <!-- Simple & clear solver settings -->
+          <!-- Solver settings with custom stepper -->
           <div class="settings-box">
             <div class="setting-row">
               <span><strong>Доступно свапперов</strong></span>
-              <input
-                type="number"
-                min="0"
-                max="50"
-                bind:value={availableSwappers}
-                oninput={persistAutosave}
-                style="width: 78px; text-align: center;"
-              />
+              <div class="stepper">
+                <button
+                  type="button"
+                  disabled={availableSwappers <= 0}
+                  onclick={() => {
+                    availableSwappers = clampInt(availableSwappers - 1, 0, 50);
+                    persistAutosave();
+                  }}
+                >−</button>
+                <input
+                  type="number"
+                  min="0"
+                  max="50"
+                  bind:value={availableSwappers}
+                  onblur={() => {
+                    availableSwappers = clampInt(availableSwappers, 0, 50);
+                    persistAutosave();
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={availableSwappers >= 50}
+                  onclick={() => {
+                    availableSwappers = clampInt(availableSwappers + 1, 0, 50);
+                    persistAutosave();
+                  }}
+                >+</button>
+              </div>
             </div>
             <div class="setting-row">
               <span>Приоритет</span>
@@ -1444,14 +1562,25 @@
                   >
                     ★ Gifted
                   </button>
-                  <input
-                    type="number"
-                    min="1"
-                    max="50"
-                    bind:value={desiredCount}
-                    style="width: 58px;"
-                    title="Минимум штук"
-                  />
+                  <div class="stepper">
+                    <button
+                      type="button"
+                      disabled={desiredCount <= 1}
+                      onclick={() => (desiredCount = clampInt(desiredCount - 1, 1, 50))}
+                    >−</button>
+                    <input
+                      type="number"
+                      min="1"
+                      max="50"
+                      bind:value={desiredCount}
+                      onblur={() => (desiredCount = clampInt(desiredCount, 1, 50))}
+                    />
+                    <button
+                      type="button"
+                      disabled={desiredCount >= 50}
+                      onclick={() => (desiredCount = clampInt(desiredCount + 1, 1, 50))}
+                    >+</button>
+                  </div>
                 </div>
                 <div class="bee-grid" style="max-height: 190px;">
                   {#each filteredDesiredBees as b (b.code)}
@@ -1666,7 +1795,6 @@
         </div>
       {:else}
         <div class="panel-body">
-          <!-- Saved builds -->
           <div>
             <div class="section-head">
               <span>Сохранённые ульи</span>
@@ -1717,7 +1845,6 @@
             {/if}
           </div>
 
-          <!-- DSL import/export -->
           <div>
             <div class="section-head">
               <span>Улей (H1 DSL)</span>

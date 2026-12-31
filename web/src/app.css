@@ -6,11 +6,10 @@
   --border: #2c3140;
   --border-strong: #41485e;
   --text: #eef1f7;
-  --muted: #939cb0;
+  --muted: #8e97ab;
   --gold: #ffd43b;
   --gold-dim: #e0ae1e;
   --gold-soft: rgba(255, 212, 59, 0.14);
-  --honey: #f59f00;
   --ok: #3bd186;
   --ok-soft: rgba(59, 209, 134, 0.14);
   --warn: #ff922b;
@@ -18,6 +17,9 @@
   --danger: #f05a68;
   --danger-soft: rgba(240, 90, 104, 0.15);
   --info: #5ca8ff;
+  --bee-blue: #4dabf7;
+  --bee-red: #ff6b6b;
+  --bee-white: #e9ecef;
   --radius: 12px;
 }
 
@@ -46,6 +48,17 @@ textarea {
   color: inherit;
 }
 
+/* Kill ugly native number spinners everywhere */
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 button {
   display: inline-flex;
   align-items: center;
@@ -70,7 +83,7 @@ button:active:not(:disabled) {
 }
 
 button:disabled {
-  opacity: 0.42;
+  opacity: 0.38;
   cursor: not-allowed;
 }
 
@@ -125,6 +138,71 @@ button.active-rm {
   background: var(--warn-soft);
   border-color: var(--warn);
   color: #ffc68f;
+}
+
+/* Custom sleek numeric stepper */
+.stepper {
+  display: inline-flex;
+  align-items: stretch;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #101218;
+  overflow: hidden;
+  transition: border-color 0.12s;
+}
+
+.stepper:focus-within {
+  border-color: var(--gold-dim);
+}
+
+.stepper button {
+  width: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.stepper button:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text);
+  border-color: transparent;
+}
+
+.stepper button:active:not(:disabled) {
+  transform: none;
+  background: #2f3546;
+}
+
+.stepper input[type='number'] {
+  width: 38px;
+  padding: 0 2px;
+  border: none;
+  border-left: 1px solid #222633;
+  border-right: 1px solid #222633;
+  border-radius: 0;
+  background: transparent;
+  text-align: center;
+  font-weight: 700;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepper-label {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 500;
 }
 
 input[type='text'],
@@ -256,39 +334,56 @@ textarea {
   }
 }
 
-/* Hive summary strip (dachazeyna style) */
-.hive-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 8px 12px;
+/* Unified sleek metrics bar */
+.metrics-bar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: #13151c;
   border-bottom: 1px solid var(--border);
-  background: #13151b;
 }
 
-.hstat {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  padding: 3px 8px;
-  border-radius: 7px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  font-size: 11.5px;
-  color: var(--muted);
+.metric-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 4px 8px;
+  position: relative;
 }
 
-.hstat strong {
+.metric-cell + .metric-cell::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 1px;
+  background: #232735;
+}
+
+.metric-val {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
   color: var(--text);
-  font-size: 12.5px;
 }
 
-.hstat.gold strong {
+.metric-cell.gold .metric-val {
   color: var(--gold);
 }
 
-.hstat.combo strong {
-  color: #63f2ff;
+.metric-cell.combo .metric-val {
+  color: #5eeeff;
+}
+
+.metric-lbl {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 3px;
 }
 
 /* Main split layout */
@@ -322,7 +417,7 @@ textarea {
   gap: 6px;
   padding: 9px 10px;
   border-bottom: 1px solid var(--border);
-  background: #13151b;
+  background: #13151c;
 }
 
 .tool-group {
@@ -397,7 +492,7 @@ textarea {
   gap: 5px;
   padding: 9px 10px;
   border-top: 1px solid var(--border);
-  background: #13151b;
+  background: #13151c;
 }
 
 .active-combo-chip {
@@ -473,7 +568,7 @@ textarea {
   align-items: center;
   gap: 2px;
   padding: 7px 9px 0;
-  background: #13151b;
+  background: #13151c;
   border-bottom: 1px solid var(--border);
   overflow-x: auto;
 }
@@ -552,20 +647,39 @@ textarea {
 .filter-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 5px;
 }
 
 .filter-pill {
-  padding: 4px 8px;
-  font-size: 11px;
-  border-radius: 7px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  border-radius: 8px;
   color: var(--muted);
+  gap: 6px;
 }
 
 .filter-pill.active {
   background: #283044;
   border-color: var(--gold);
   color: #fff;
+}
+
+.filter-pill.blue.active {
+  background: rgba(77, 171, 247, 0.16);
+  border-color: var(--bee-blue);
+  color: #b7e0ff;
+}
+
+.filter-pill.red.active {
+  background: rgba(255, 107, 107, 0.16);
+  border-color: var(--bee-red);
+  color: #ffc2c2;
+}
+
+.filter-pill.white.active {
+  background: rgba(233, 236, 239, 0.14);
+  border-color: var(--bee-white);
+  color: #ffffff;
 }
 
 /* Bee Picker */
@@ -646,7 +760,7 @@ textarea {
 .chip-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: 8px;
   padding: 9px 10px;
   background: #12141a;
   border: 1px solid var(--border);
@@ -658,19 +772,22 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
+  height: 30px;
+  padding: 0 10px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--surface-2);
   cursor: pointer;
   user-select: none;
   font-size: 12px;
+  font-weight: 600;
 }
 
 .toggle.on {
   background: var(--gold-soft);
   border-color: var(--gold);
   color: #ffe885;
+  box-shadow: 0 0 10px rgba(255, 212, 59, 0.14);
 }
 
 /* Desired Bees */
@@ -848,6 +965,7 @@ textarea {
   font-size: 17px;
   font-weight: 700;
   margin-top: 2px;
+  font-variant-numeric: tabular-nums;
 }
 
 .steps {
