@@ -169,8 +169,14 @@
     midY: number;
     imgA: string | null;
     imgB: string | null;
-    ghostsA: { x: number; y: number; o: number; delay: number }[];
-    ghostsB: { x: number; y: number; o: number; delay: number }[];
+    fillA: string;
+    fillB: string;
+    giftedA: boolean;
+    giftedB: boolean;
+    codeA: string;
+    codeB: string;
+    ghostsA: { pts: string; o: number; delay: number }[];
+    ghostsB: { pts: string; o: number; delay: number }[];
   }
 
   function makeEmptyGrid(): (BeeSlot | null)[][] {
@@ -523,7 +529,6 @@
     return segs;
   });
 
-  // Chess.com-style curved flying swap animation with motion blur trail!
   let swapAnim = $derived.by((): SwapAnimView | null => {
     if (!activeAction || activeAction.kind !== 'swap' || !activeAction.a || !activeAction.b) {
       return null;
@@ -556,13 +561,19 @@
       midY: (ca.cy + cb.cy) / 2,
       imgA: beeA ? iconUrl(beeA.bee, beeA.gifted) : null,
       imgB: beeB ? iconUrl(beeB.bee, beeB.gifted) : null,
+      fillA: slotFill(beeA),
+      fillB: slotFill(beeB),
+      giftedA: Boolean(beeA?.gifted),
+      giftedB: Boolean(beeB?.gifted),
+      codeA: beeA ? `${beeA.bee}${beeA.gifted ? '*' : ''}` : '',
+      codeB: beeB ? `${beeB.bee}${beeB.gifted ? '*' : ''}` : '',
       ghostsA: ts.map((t, idx) => {
         const p = quadPt(ca.cx, ca.cy, cpxA, cpyA, cb.cx, cb.cy, t);
-        return { x: p.x, y: p.y, o: 0.16 + idx * 0.1, delay: idx * 35 };
+        return { pts: hexPoints(p.x, p.y, 13 + idx * 1.6), o: 0.14 + idx * 0.09, delay: idx * 35 };
       }),
       ghostsB: ts.map((t, idx) => {
         const p = quadPt(cb.cx, cb.cy, cpxB, cpyB, ca.cx, ca.cy, t);
-        return { x: p.x, y: p.y, o: 0.16 + idx * 0.1, delay: idx * 35 };
+        return { pts: hexPoints(p.x, p.y, 13 + idx * 1.6), o: 0.14 + idx * 0.09, delay: idx * 35 };
       })
     };
   });
@@ -635,8 +646,8 @@
   });
 
   let tooltipStyle = $derived.by(() => {
-    const w = 230;
-    const h = 135;
+    const w = 240;
+    const h = 150;
     const x = Math.min(window.innerWidth - w - 12, tipX + 16);
     const y = Math.min(window.innerHeight - h - 12, Math.max(12, tipY + 14));
     return `left: ${x}px; top: ${y}px;`;
@@ -1174,7 +1185,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <path d="M12 2 20 6.5v11L12 22 4 17.5v-11L12 2Z" />
         </svg>
       </div>
@@ -1307,20 +1318,15 @@
               </feMerge>
             </filter>
 
-            <linearGradient id="swapGradA" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#4dabf7" stop-opacity="0.15" />
-              <stop offset="100%" stop-color="#63f2ff" stop-opacity="0.95" />
-            </linearGradient>
-            <linearGradient id="swapGradB" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#ff922b" stop-opacity="0.15" />
-              <stop offset="100%" stop-color="#ffd43b" stop-opacity="0.95" />
-            </linearGradient>
-
             {#each hexCells as cell (cell.key)}
               <clipPath id={`clip-${cell.key}`}>
                 <polygon points={cell.clipPts} />
               </clipPath>
             {/each}
+
+            <clipPath id="fly-hex-clip">
+              <polygon points={hexPoints(0, 0, 24.5)} />
+            </clipPath>
           </defs>
 
           <rect
@@ -1511,7 +1517,6 @@
             </g>
           {/if}
 
-          <!-- Chess.com-style curved motion blur swap animation -->
           {#if swapAnim}
             {#key `swap-${animNonce}`}
               <g pointer-events="none">
@@ -1553,48 +1558,71 @@
                 />
 
                 {#each swapAnim.ghostsA as g}
-                  <circle
+                  <polygon
                     class="ghost-dot"
-                    cx={g.x}
-                    cy={g.y}
-                    r="11"
+                    points={g.pts}
                     fill="#63f2ff"
                     style={`opacity: ${g.o}; animation-delay: ${g.delay}ms;`}
                   />
                 {/each}
                 {#each swapAnim.ghostsB as g}
-                  <circle
+                  <polygon
                     class="ghost-dot"
-                    cx={g.x}
-                    cy={g.y}
-                    r="11"
+                    points={g.pts}
                     fill="#ffd43b"
                     style={`opacity: ${g.o}; animation-delay: ${g.delay}ms;`}
                   />
                 {/each}
 
-                {#if swapAnim.imgA}
-                  <image
-                    class="flying-bee"
-                    href={swapAnim.imgA}
-                    x="-20"
-                    y="-20"
-                    width="40"
-                    height="40"
-                    style={`offset-path: path('${swapAnim.pathAB}');`}
+                <g class="flying-bee" style={`offset-path: path('${swapAnim.pathAB}');`}>
+                  <polygon
+                    points={hexPoints(0, 0, 26)}
+                    fill={swapAnim.fillA}
+                    stroke={swapAnim.giftedA ? '#ffd43b' : '#8aeaff'}
+                    stroke-width={swapAnim.giftedA ? 3.2 : 2.2}
+                    stroke-linejoin="round"
                   />
-                {/if}
-                {#if swapAnim.imgB}
-                  <image
-                    class="flying-bee reverse"
-                    href={swapAnim.imgB}
-                    x="-20"
-                    y="-20"
-                    width="40"
-                    height="40"
-                    style={`offset-path: path('${swapAnim.pathBA}');`}
+                  {#if swapAnim.imgA}
+                    <image
+                      href={swapAnim.imgA}
+                      x="-24.5"
+                      y="-24.5"
+                      width="49"
+                      height="49"
+                      preserveAspectRatio="xMidYMid slice"
+                      clip-path="url(#fly-hex-clip)"
+                    />
+                  {:else}
+                    <text x="0" y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">
+                      {swapAnim.codeA}
+                    </text>
+                  {/if}
+                </g>
+
+                <g class="flying-bee reverse" style={`offset-path: path('${swapAnim.pathBA}');`}>
+                  <polygon
+                    points={hexPoints(0, 0, 26)}
+                    fill={swapAnim.fillB}
+                    stroke={swapAnim.giftedB ? '#ffd43b' : '#ffe680'}
+                    stroke-width={swapAnim.giftedB ? 3.2 : 2.2}
+                    stroke-linejoin="round"
                   />
-                {/if}
+                  {#if swapAnim.imgB}
+                    <image
+                      href={swapAnim.imgB}
+                      x="-24.5"
+                      y="-24.5"
+                      width="49"
+                      height="49"
+                      preserveAspectRatio="xMidYMid slice"
+                      clip-path="url(#fly-hex-clip)"
+                    />
+                  {:else}
+                    <text x="0" y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">
+                      {swapAnim.codeB}
+                    </text>
+                  {/if}
+                </g>
 
                 <rect
                   x={swapAnim.midX - 16}
@@ -1701,7 +1729,7 @@
               ★ Gifted
             </button>
 
-            <select bind:value={brushMutation} style="height: 30px; padding: 0 9px; font-size: 12px;">
+            <select bind:value={brushMutation} style="height: 36px; padding: 0 10px;">
               {#each MUTATIONS as m}
                 <option value={m.code}>{m.label}</option>
               {/each}
@@ -1733,7 +1761,7 @@
             <button
               class={brushBee === '.' ? 'active' : 'ghost'}
               onclick={() => pickBrushBee('.')}
-              style="height: 30px; padding: 0 10px; font-size: 12px; margin-left: auto;"
+              style="height: 36px; padding: 0 12px; margin-left: auto;"
               title="Ластик (или ПКМ по пчеле)"
             >
               Ластик
@@ -1949,7 +1977,7 @@
             <div class="section-head">
               <span>Нужные пчёлы</span>
               <button
-                style="padding: 4px 9px; font-size: 11px;"
+                style="padding: 5px 11px; font-size: 12px;"
                 onclick={() => (showDesiredPicker = !showDesiredPicker)}
               >
                 {showDesiredPicker ? 'Закрыть' : '+ Добавить'}
@@ -1968,7 +1996,7 @@
                     <span>{shortBeeName(d.bee)}{d.gifted ? ' ★' : ''} ×{d.min_count}</span>
                     <button
                       class="ghost icon-only"
-                      style="padding: 1px 4px;"
+                      style="padding: 2px 5px;"
                       onclick={() => removeDesiredBee(i)}
                     >
                       ✕
@@ -2013,7 +2041,7 @@
                     >+</button>
                   </div>
                 </div>
-                <div class="bee-grid" style="max-height: 190px;">
+                <div class="bee-grid" style="max-height: 210px;">
                   {#each filteredDesiredBees as b (b.code)}
                     <button class="bee-tile" onclick={() => addDesiredBee(b.code)}>
                       <img
@@ -2112,13 +2140,13 @@
                     <div class="combo-title">
                       <span>{cv.meta.name}</span>
                       {#if cv.hasGifted}
-                        <span style="color: #ffd43b; font-size: 11px;">★</span>
+                        <span style="color: #ffd43b; font-size: 12px;">★</span>
                       {/if}
                       {#if cv.reqMut}
                         <span
                           class="mono"
                           title={cv.reqMutLabel}
-                          style={`font-size: 10px; padding: 0 4px; border-radius: 4px; border: 1px solid ${cv.reqMutColor}; color: ${cv.reqMutColor};`}
+                          style={`font-size: 10.5px; padding: 0 5px; border-radius: 4px; border: 1px solid ${cv.reqMutColor}; color: ${cv.reqMutColor};`}
                         >
                           #{cv.reqMut}
                         </span>
@@ -2243,10 +2271,10 @@
             <div class="section-head">
               <span>Сохранённые ульи</span>
               <div class="tool-group">
-                <button style="padding: 4px 8px; font-size: 11px;" onclick={exportJson}>
+                <button style="padding: 5px 10px; font-size: 12px;" onclick={exportJson}>
                   Экспорт
                 </button>
-                <button style="padding: 4px 8px; font-size: 11px;" onclick={() => fileInputEl?.click()}>
+                <button style="padding: 5px 10px; font-size: 12px;" onclick={() => fileInputEl?.click()}>
                   Импорт
                 </button>
                 <input
@@ -2278,7 +2306,7 @@
                   <div class="save-item">
                     <div style="min-width: 0; flex: 1;">
                       <div class="save-name">{b.name}</div>
-                      <div class="muted" style="font-size: 11px;">
+                      <div class="muted" style="font-size: 11.5px;">
                         {b.beeCount ?? '?'} пчёл · {b.giftedCount ?? 0} ★ · {b.updatedAt}
                       </div>
                     </div>
@@ -2294,10 +2322,10 @@
 
           <div style="border-top: 1px solid var(--border); padding-top: 10px;">
             <div class="row" style="justify-content: space-between;">
-              <button class="ghost" style="padding: 4px 8px; font-size: 11.5px;" onclick={() => (showDslBox = !showDslBox)}>
+              <button class="ghost" style="padding: 5px 9px; font-size: 12.5px;" onclick={() => (showDslBox = !showDslBox)}>
                 {showDslBox ? '▾ Скрыть H1 DSL' : '▸ Показать H1 DSL'}
               </button>
-              <button style="padding: 4px 8px; font-size: 11px;" onclick={() => copyText(encodeHive(grid), 'H1')}>
+              <button style="padding: 5px 10px; font-size: 12px;" onclick={() => copyText(encodeHive(grid), 'H1')}>
                 Копировать H1
               </button>
             </div>
@@ -2365,7 +2393,7 @@
         <div class="tip-combo">
           <strong>{hoveredCell.comboName}</strong>
           {#if hoveredCell.comboBonus}
-            <div style="color: #8fd3ff; font-size: 10.5px;">{hoveredCell.comboBonus}</div>
+            <div style="color: #8fd3ff; font-size: 11px;">{hoveredCell.comboBonus}</div>
           {/if}
         </div>
       {/if}
