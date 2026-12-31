@@ -158,7 +158,11 @@ pub struct ComboCatalog {
 impl ComboCatalog {
     pub fn load(path: impl AsRef<Path>) -> Result<Self, DataError> {
         let raw = fs::read_to_string(path)?;
-        let parsed: RawComboCatalog = serde_json::from_str(&raw)?;
+        Self::from_json_str(&raw)
+    }
+
+    pub fn from_json_str(raw: &str) -> Result<Self, DataError> {
+        let parsed: RawComboCatalog = serde_json::from_str(raw)?;
         if parsed.schema_version != 1 {
             return Err(DataError::Validation(format!(
                 "unsupported combos schema_version {}",
@@ -216,7 +220,6 @@ impl ComboCatalog {
             }
         }
 
-        // Strictest combos win ties when two candidate combos share a bee.
         candidates.sort_by(|a, b| {
             b.1.has_mutation_req()
                 .cmp(&a.1.has_mutation_req())

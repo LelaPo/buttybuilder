@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::{StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -13,34 +13,90 @@ use bss_core::{
     HiveMask, PlayerBudget, Rarity, SolveRequest, decode_hive, decode_plan, encode_hive,
     parse_slot, simulate_plan, solve,
 };
+use include_dir::{Dir, include_dir};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tower_http::cors::{Any, CorsLayer};
-use tower_http::services::ServeDir;
+
+// Embedded frontend (built by `cd web && npm run build`) and default data files.
+static WEB_DIST: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/../../web/dist");
+static DEFAULT_ECONOMY: &str = include_str!("../../../data/economy.json");
+static DEFAULT_COMBOS: &str = include_str!("../../../data/combos.json");
 
 struct AppState {
     economy: EconomyData,
     catalog: ComboCatalog,
 }
 
+fn load_economy(data_dir: &PathBuf) -> EconomyData {
+    let path = data_dir.join("economy.json");
+    if path.exists() {
+        println!("using external {}", path.display());
+        EconomyData::load(&path).expect("failed to load external economy.json")
+    } else {
+        EconomyData::from_json_str(DEFAULT_ECONOMY).expect("invalid embedded economy.json")
+    }
+}
+
+fn load_combos(data_dir: &PathBuf) -> ComboCatalog {
+    let path = data_dir.join("combos.json");
+    if path.exists() {
+        println!("using external {}", path.display());
+        ComboCatalog::load(&path).expect("failed to load external combos.json")
+    } else {
+        ComboCatalog::from_json_str(DEFAULT_COMBOS).expect("invalid embedded combos.json")
+    }
+}
+
+fn open_browser(url: &str) {
+    #[cfg(target_os = "windows")]
+    let _ = std::process::Command::new("cmd")
+        .args(["/C", "start", "", url])
+        .spawn();
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("open").arg(url).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let _ = std::process::Command::new("xdg-open").arg(url).spawn();
+}
+
+async fn serve_embedded(uri: Uri) -> Response {
+    let raw_path = uri.path().trim_start_matches('/');
+    let rel_path = if raw_path.is_empty() {
+        "index.html"
+    } else {
+        raw_path
+    };
+
+    let file = WEB_DIST
+        .get_file(rel_path)
+        .or_else(|| WEB_DIST.get_file("index.html"));
+
+    let Some(file) = file else {
+        return (StatusCode::NOT_FOUND, "not found").into_response();
+    };
+
+    let mime = mime_guess::from_path(file.path()).first_or_octet_stream();
+    (
+        StatusCode::OK,
+        [(header::CONTENT_TYPE, mime.as_ref().to_string())],
+        file.contents(),
+    )
+        .into_response()
+}
+
 #[tokio::main]
 async fn main() {
+    let no_open = env::args().any(|a| a == "--no-open");
     let data_dir = env::var("BSS_DATA_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|_| PathBuf::from("data"));
-    let web_dist = env::var("BSS_WEB_DIST")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| PathBuf::from("web/dist"));
     let port: u16 = env::var("BSS_PORT")
         .ok()
         .and_then(|s| s.parse().ok())
         .unwrap_or(8787);
 
-    let economy =
-        EconomyData::load(data_dir.join("economy.json")).expect("failed to load data/economy.json");
-    let catalog =
-        ComboCatalog::load(data_dir.join("combos.json")).expect("failed to load data/combos.json");
-
+    let economy = load_economy(&data_dir);
+    let catalog = load_combos(&data_dir);
     let state = Arc::new(AppState { economy, catalog });
 
     let cors = CorsLayer::new()
@@ -54,20 +110,28 @@ async fn main() {
         .route("/api/scan", post(post_scan))
         .route("/api/solve", post(post_solve))
         .route("/api/verify", post(post_verify))
-        .fallback_service(ServeDir::new(web_dist).append_index_html_on_directories(true))
+        .fallback(serve_embedded)
         .layer(cors)
         .with_state(state);
 
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
-    println!("buttybuilder server listening on http://{addr}");
+    let url = format!("http://{addr}");
+    println!("buttybuilder v{} listening on {url}", env!("CARGO_PKG_VERSION"));
+    println!("Close this window (or press Ctrl+C) to stop.");
+
     let listener = tokio::net::TcpListener::bind(addr)
         .await
-        .expect("failed to bind TCP listener");
+        .expect("failed to bind TCP listener (is port 8787 already in use?)");
+
+    if !no_open {
+        open_browser(&url);
+    }
+
     axum::serve(listener, app).await.expect("server error");
 }
 
 async fn health() -> impl IntoResponse {
-    Json(json!({ "ok": true, "service": "buttybuilder" }))
+    Json(json!({ "ok": true, "service": "buttybuilder", "version": env!("CARGO_PKG_VERSION") }))
 }
 
 fn bad_request(msg: impl Into<String>) -> Response {

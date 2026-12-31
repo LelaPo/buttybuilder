@@ -109,7 +109,11 @@ impl From<serde_json::Error> for DataError {
 impl EconomyData {
     pub fn load(path: impl AsRef<Path>) -> Result<Self, DataError> {
         let raw = fs::read_to_string(path)?;
-        let data: Self = serde_json::from_str(&raw)?;
+        Self::from_json_str(&raw)
+    }
+
+    pub fn from_json_str(raw: &str) -> Result<Self, DataError> {
+        let data: Self = serde_json::from_str(raw)?;
         data.validate()?;
         Ok(data)
     }
