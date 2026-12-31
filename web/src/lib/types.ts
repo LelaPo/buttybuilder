@@ -59,6 +59,7 @@ export interface DesiredBeeInput {
 export interface PlacedCombo {
   id: string;
   name: string;
+  bonus?: string;
   slots: string[];
 }
 
@@ -77,6 +78,7 @@ export interface ActionDto {
 export interface SolveResponse {
   ok: boolean;
   verified: boolean;
+  timed_out?: boolean;
   cost: {
     swaps_used: number;
     swapper_tickets: number;
@@ -87,6 +89,7 @@ export interface SolveResponse {
   };
   nodes_explored: number;
   placements: PlacedCombo[];
+  final_matches?: PlacedCombo[];
   actions: ActionDto[];
   remaining_removals: string[];
   step_hives: string[];
@@ -99,4 +102,21 @@ export interface ScanResponse {
   ok: boolean;
   matches: PlacedCombo[];
   error?: string;
+}
+
+export type PriorityMode = 'save_swappers' | 'balanced' | 'save_honey';
+
+export interface SavedBuild {
+  id: string;
+  name: string;
+  updatedAt: string;
+  hiveDsl: string;
+  locked: string[];
+  replaceable: string[];
+  mustRemove: string[];
+  desiredBees: DesiredBeeInput[];
+  selectedCombos: string[];
+  availableSwappers: number;
+  priorityMode: PriorityMode;
+  preserveExisting: boolean;
 }
