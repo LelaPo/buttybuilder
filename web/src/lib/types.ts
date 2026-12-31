@@ -63,6 +63,14 @@ export interface PlacedCombo {
   slots: string[];
 }
 
+export interface SuggestedRemovalDto {
+  slot: string;
+  bee: string;
+  gifted: boolean;
+  mutation: string | null;
+  bee_value_honey: number;
+}
+
 export interface ActionDto {
   dsl: string;
   kind: 'swap' | 'roll' | 'mutate' | 'lock';
@@ -86,11 +94,13 @@ export interface SolveResponse {
     swapper_tickets: number;
     expected_rj: number;
     expected_rj_honey: number;
+    sacrifice_honey?: number;
     total_honey_equiv: number;
     mutations_needed: number;
   };
   nodes_explored: number;
   placements: PlacedCombo[];
+  suggested_removals?: SuggestedRemovalDto[];
   initial_matches?: PlacedCombo[];
   step_matches?: PlacedCombo[][];
   final_matches?: PlacedCombo[];
@@ -109,6 +119,7 @@ export interface ScanResponse {
 }
 
 export type PriorityMode = 'save_swappers' | 'balanced' | 'save_honey';
+export type AutoReplaceRarity = 'none' | 'Rare' | 'Epic' | 'Legendary';
 
 export interface SavedBuild {
   id: string;
@@ -125,4 +136,7 @@ export interface SavedBuild {
   availableSwappers: number;
   priorityMode: PriorityMode;
   preserveExisting: boolean;
+  autoReplaceMaxRarity?: AutoReplaceRarity;
+  protectGifted?: boolean;
+  protectMutated?: boolean;
 }

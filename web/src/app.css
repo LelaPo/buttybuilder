@@ -1155,3 +1155,155 @@ textarea {
   background: #12141a;
   padding: 9px;
 }
+/* Suggested replacements card */
+.suggested-box {
+  background: rgba(255, 212, 59, 0.06);
+  border: 1px solid rgba(255, 212, 59, 0.35);
+  border-radius: 10px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.suggested-head {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #ffe075;
+}
+
+.suggested-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.suggested-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 4px;
+  border-radius: 8px;
+  background: #171a24;
+  border: 1px solid rgba(255, 212, 59, 0.35);
+  font-size: 11.5px;
+}
+
+.suggested-chip img {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  object-fit: cover;
+}
+
+/* Chess.com-style flying swap animations & motion blur */
+.swap-arc-trail {
+  stroke-dasharray: 260;
+  stroke-dashoffset: 260;
+  animation: drawTrail 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes drawTrail {
+  0% {
+    stroke-dashoffset: 260;
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.55;
+  }
+}
+
+.ghost-dot {
+  animation: ghostFade 0.52s ease-out forwards;
+}
+
+@keyframes ghostFade {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  28% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+.flying-bee {
+  offset-rotate: 0deg;
+  animation: flyAlongArc 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  filter: drop-shadow(0 0 8px rgba(92, 198, 255, 0.75));
+}
+
+.flying-bee.reverse {
+  filter: drop-shadow(0 0 8px rgba(255, 212, 59, 0.75));
+}
+
+@keyframes flyAlongArc {
+  0% {
+    offset-distance: 0%;
+    opacity: 0.98;
+    transform: scale(1.16);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+.rj-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rippleExpand 0.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes rippleExpand {
+  0% {
+    transform: scale(0.65);
+    opacity: 1;
+    stroke-width: 5;
+  }
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+    stroke-width: 1.2;
+  }
+}
+
+.roll-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: popBee 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes popBee {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.3;
+  }
+  65% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}

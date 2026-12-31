@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import {
     HIVE_COLS,
     HIVE_ROWS,
@@ -10,6 +10,7 @@
     slotKey
   } from './lib/dsl';
   import type {
+    AutoReplaceRarity,
     BeeMeta,
     BeeSlot,
     ComboMeta,
@@ -38,12 +39,12 @@
   const COMBO_COLORS = ['#3cf2ff', '#ffad3b', '#ff5da2', '#75ff66', '#c794ff', '#ffe954'];
 
   const EDGE_NEIGHBORS: [number, number][] = [
-    [1, -1], // 0: SE
-    [0, -1], // 1: S
-    [-1, 0], // 2: SW
-    [-1, 1], // 3: NW
-    [0, 1],  // 4: N
-    [1, 0]   // 5: NE
+    [1, -1],
+    [0, -1],
+    [-1, 0],
+    [-1, 1],
+    [0, 1],
+    [1, 0]
   ];
 
   const RARITY_RANK: Record<Rarity, number> = {
@@ -124,6 +125,7 @@
     isLocked: boolean;
     isRep: boolean;
     isMustRm: boolean;
+    isSuggested: boolean;
     comboTint: string | null;
     comboName: string | null;
     comboBonus: string | null;
@@ -160,6 +162,17 @@
     searchText: string;
   }
 
+  interface SwapAnimView {
+    pathAB: string;
+    pathBA: string;
+    midX: number;
+    midY: number;
+    imgA: string | null;
+    imgB: string | null;
+    ghostsA: { x: number; y: number; o: number; delay: number }[];
+    ghostsB: { x: number; y: number; o: number; delay: number }[];
+  }
+
   function makeEmptyGrid(): (BeeSlot | null)[][] {
     return Array.from({ length: HIVE_ROWS }, () =>
       Array.from({ length: HIVE_COLS }, () => null)
@@ -187,6 +200,22 @@
       }
     }
     return { total, gifted };
+  }
+
+  function quadPt(
+    x0: number,
+    y0: number,
+    cx: number,
+    cy: number,
+    x1: number,
+    y1: number,
+    t: number
+  ): { x: number; y: number } {
+    const inv = 1 - t;
+    return {
+      x: inv * inv * x0 + 2 * inv * t * cx + t * t * x1,
+      y: inv * inv * y0 + 2 * inv * t * cy + t * t * y1
+    };
   }
 
   let meta = $state<MetaResponse | null>(null);
@@ -222,6 +251,9 @@
   let availableSwappers = $state(0);
   let priorityMode = $state<PriorityMode>('balanced');
   let preserveExisting = $state(true);
+  let autoReplaceMaxRarity = $state<AutoReplaceRarity>('Epic');
+  let protectGifted = $state(true);
+  let protectMutated = $state(true);
 
   let solving = $state(false);
   let errorMsg = $state('');
@@ -232,6 +264,9 @@
   let solveResult = $state<SolveResponse | null>(null);
   let liveCombos = $state<PlacedCombo[]>([]);
   let stepIndex = $state(-1);
+  let animNonce = $state(0);
+  let playing = $state(false);
+  let playTimer: number | null = null;
   let brokenIcons = $state<Set<string>>(new Set());
 
   let savedBuilds = $state<SavedBuild[]>([]);
@@ -242,12 +277,10 @@
   let scanTimer: number | null = null;
   let lastComboKeys = new Set<string>();
 
-  // Drag-painting state
   let dragButton = $state<0 | 2 | null>(null);
   let dragMarkAdd = $state(true);
   let lastDraggedKey = '';
 
-  // Custom tooltip state
   let hoveredKey = $state<string | null>(null);
   let tipX = $state(0);
   let tipY = $state(0);
@@ -272,7 +305,6 @@
     return pts.join(' ');
   }
 
-  // Gifted shows gifted PNG sprite + crisp yellow border together!
   function iconUrl(bee: string, gifted: boolean): string | null {
     const gKey = `${bee}_gifted`;
     if (gifted && !brokenIcons.has(gKey)) return `/bees/${gKey}.png`;
@@ -310,7 +342,44 @@
     return info.name.replace(/ Bee$/, '');
   }
 
-  // True when viewing a step AFTER the initial hive (prevents showing stale editing marks).
+  function stopAutoPlay() {
+    playing = false;
+    if (playTimer) {
+      window.clearInterval(playTimer);
+      playTimer = null;
+    }
+  }
+
+  function goToStep(next: number) {
+    if (!solveResult) return;
+    const clamped = Math.max(-1, Math.min(solveResult.actions.length - 1, next));
+    stepIndex = clamped;
+    animNonce++;
+  }
+
+  function toggleAutoPlay() {
+    if (!solveResult || solveResult.actions.length === 0) return;
+    if (playing) {
+      stopAutoPlay();
+      return;
+    }
+    if (stepIndex >= solveResult.actions.length - 1) {
+      goToStep(-1);
+    }
+    playing = true;
+    playTimer = window.setInterval(() => {
+      if (!solveResult) {
+        stopAutoPlay();
+        return;
+      }
+      if (stepIndex >= solveResult.actions.length - 1) {
+        stopAutoPlay();
+        return;
+      }
+      goToStep(stepIndex + 1);
+    }, 680);
+  }
+
   let isPlaybackStep = $derived(solveResult !== null && stepIndex >= 0);
 
   let activeGrid = $derived.by(() => {
@@ -319,11 +388,16 @@
     return snap ? decodeHive(snap) : grid;
   });
 
+  let prevGrid = $derived.by(() => {
+    if (!solveResult || stepIndex <= 0) return grid;
+    const snap = solveResult.step_hives[stepIndex - 1];
+    return snap ? decodeHive(snap) : grid;
+  });
+
   let activeAction = $derived(
     solveResult && stepIndex >= 0 ? solveResult.actions[stepIndex] ?? null : null
   );
 
-  // Show ONLY combos that are ACTUALLY active on `activeGrid` at the current playback step!
   let displayedCombos = $derived.by((): PlacedCombo[] => {
     if (!solveResult) return liveCombos;
     if (stepIndex < 0) return solveResult.initial_matches ?? liveCombos;
@@ -332,6 +406,10 @@
     }
     return solveResult.final_matches ?? [];
   });
+
+  let suggestedSlotSet = $derived(
+    new Set((solveResult?.suggested_removals ?? []).map((sr) => sr.slot))
+  );
 
   let hiveStats = $derived.by(() => {
     let total = 0;
@@ -390,9 +468,9 @@
           mutColor: mutColor(bs?.mutation),
           mutLabel: mutLabel(bs?.mutation),
           isLocked: locked.has(key),
-          // Hide editing marks RJ/Remove while stepping through future states so they don't stick to new bees!
           isRep: !isPlaybackStep && replaceable.has(key),
           isMustRm: !isPlaybackStep && mustRemove.has(key),
+          isSuggested: solveResult !== null && stepIndex < 0 && suggestedSlotSet.has(key),
           comboTint: cm?.color ?? null,
           comboName: cm?.name ?? null,
           comboBonus: cm?.bonus ?? null,
@@ -445,7 +523,8 @@
     return segs;
   });
 
-  let activeArrow = $derived.by(() => {
+  // Chess.com-style curved flying swap animation with motion blur trail!
+  let swapAnim = $derived.by((): SwapAnimView | null => {
     if (!activeAction || activeAction.kind !== 'swap' || !activeAction.a || !activeAction.b) {
       return null;
     }
@@ -454,7 +533,38 @@
     if (!pa || !pb) return null;
     const ca = hexCenter(pa.col, pa.row);
     const cb = hexCenter(pb.col, pb.row);
-    return { x1: ca.cx, y1: ca.cy, x2: cb.cx, y2: cb.cy };
+    const dx = cb.cx - ca.cx;
+    const dy = cb.cy - ca.cy;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const bend = Math.min(40, Math.max(18, len * 0.24));
+
+    const cpxA = (ca.cx + cb.cx) / 2 + nx * bend;
+    const cpyA = (ca.cy + cb.cy) / 2 + ny * bend;
+    const cpxB = (ca.cx + cb.cx) / 2 - nx * bend;
+    const cpyB = (ca.cy + cb.cy) / 2 - ny * bend;
+
+    const beeA = prevGrid[pa.row][pa.col];
+    const beeB = prevGrid[pb.row][pb.col];
+    const ts = [0.22, 0.42, 0.62, 0.8];
+
+    return {
+      pathAB: `M ${ca.cx.toFixed(1)} ${ca.cy.toFixed(1)} Q ${cpxA.toFixed(1)} ${cpyA.toFixed(1)} ${cb.cx.toFixed(1)} ${cb.cy.toFixed(1)}`,
+      pathBA: `M ${cb.cx.toFixed(1)} ${cb.cy.toFixed(1)} Q ${cpxB.toFixed(1)} ${cpyB.toFixed(1)} ${ca.cx.toFixed(1)} ${ca.cy.toFixed(1)}`,
+      midX: (ca.cx + cb.cx) / 2,
+      midY: (ca.cy + cb.cy) / 2,
+      imgA: beeA ? iconUrl(beeA.bee, beeA.gifted) : null,
+      imgB: beeB ? iconUrl(beeB.bee, beeB.gifted) : null,
+      ghostsA: ts.map((t, idx) => {
+        const p = quadPt(ca.cx, ca.cy, cpxA, cpyA, cb.cx, cb.cy, t);
+        return { x: p.x, y: p.y, o: 0.16 + idx * 0.1, delay: idx * 35 };
+      }),
+      ghostsB: ts.map((t, idx) => {
+        const p = quadPt(cb.cx, cb.cy, cpxB, cpyB, ca.cx, ca.cy, t);
+        return { x: p.x, y: p.y, o: 0.16 + idx * 0.1, delay: idx * 35 };
+      })
+    };
   });
 
   let filteredBees = $derived.by((): BeeMeta[] => {
@@ -549,7 +659,10 @@
       selectedCombos: Array.from(selectedCombos),
       availableSwappers,
       priorityMode,
-      preserveExisting
+      preserveExisting,
+      autoReplaceMaxRarity,
+      protectGifted,
+      protectMutated
     };
   }
 
@@ -565,6 +678,9 @@
     availableSwappers = clampInt(Number(b.availableSwappers) || 0, 0, 50);
     priorityMode = b.priorityMode ?? 'balanced';
     preserveExisting = b.preserveExisting ?? true;
+    autoReplaceMaxRarity = b.autoReplaceMaxRarity ?? 'Epic';
+    protectGifted = b.protectGifted ?? true;
+    protectMutated = b.protectMutated ?? true;
     resetPlayback();
     scheduleAutoScan(true);
   }
@@ -574,7 +690,7 @@
     try {
       localStorage.setItem(STORAGE_AUTOSAVE, JSON.stringify(snapshotCurrentState('autosave', false)));
     } catch {
-      // ignore storage quota errors
+      // ignore
     }
   }
 
@@ -670,6 +786,7 @@
   }
 
   function resetPlayback() {
+    stopAutoPlay();
     solveResult = null;
     stepIndex = -1;
   }
@@ -735,7 +852,6 @@
     if (isDrag && key === lastDraggedKey) return;
     lastDraggedKey = key;
 
-    // Right button: delete bee (paint mode) or clear mark (mark modes)
     if (button === 2) {
       if (tool !== 'paint') {
         clearSlotMarks(key);
@@ -755,7 +871,6 @@
       return;
     }
 
-    // Left button in mark modes (drag paints consistent add/remove!)
     if (tool === 'lock') {
       if (!isDrag) dragMarkAdd = !locked.has(key);
       const next = new Set(locked);
@@ -798,7 +913,6 @@
       return;
     }
 
-    // Left button in paint mode
     const nextGrid = grid.map((r) => r.slice());
     if (shiftKey && nextGrid[row][col] && !isDrag) {
       const cur = nextGrid[row][col]!;
@@ -966,6 +1080,7 @@
   async function runSolve() {
     errorMsg = '';
     statusMsg = '';
+    stopAutoPlay();
     if (selectedCombos.size === 0 && desiredBees.length === 0 && mustRemove.size === 0) {
       errorMsg = 'Добавь цель: комбо, пчелу или слот на удаление.';
       tab = 'goals';
@@ -984,6 +1099,9 @@
           replaceable_slots: Array.from(replaceable),
           must_remove_slots: Array.from(mustRemove),
           preserve_existing_combos: preserveExisting,
+          auto_replace_max_rarity: autoReplaceMaxRarity,
+          protect_gifted: protectGifted,
+          protect_mutated: protectMutated,
           free_swappers: clampInt(availableSwappers, 0, 50),
           shop_swappers_bought: 0,
           ticket_honey_equiv: PRIORITY_TICKET_HONEY[priorityMode],
@@ -998,6 +1116,7 @@
       }
       solveResult = data;
       stepIndex = data.actions.length > 0 ? data.actions.length - 1 : -1;
+      animNonce++;
       tab = 'plan';
     } catch (e) {
       errorMsg = String(e);
@@ -1040,6 +1159,12 @@
     } catch (e) {
       errorMsg = `bss-server недоступен: ${e}`;
     }
+  });
+
+  onDestroy(() => {
+    stopAutoPlay();
+    if (comboToastTimer) window.clearTimeout(comboToastTimer);
+    if (scanTimer) window.clearTimeout(scanTimer);
   });
 </script>
 
@@ -1173,18 +1298,6 @@
           onpointerleave={() => (hoveredKey = null)}
         >
           <defs>
-            <marker
-              id="swap-arrow"
-              viewBox="0 0 10 10"
-              refX="7"
-              refY="5"
-              markerWidth="6.5"
-              markerHeight="6.5"
-              orient="auto-start-reverse"
-            >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#ffffff" />
-            </marker>
-
             <filter id="combo-glow" x="-35%" y="-35%" width="170%" height="170%">
               <feGaussianBlur stdDeviation="3.4" result="blur" />
               <feMerge>
@@ -1193,6 +1306,15 @@
                 <feMergeNode in="SourceGraphic" />
               </feMerge>
             </filter>
+
+            <linearGradient id="swapGradA" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#4dabf7" stop-opacity="0.15" />
+              <stop offset="100%" stop-color="#63f2ff" stop-opacity="0.95" />
+            </linearGradient>
+            <linearGradient id="swapGradB" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#ff922b" stop-opacity="0.15" />
+              <stop offset="100%" stop-color="#ffd43b" stop-opacity="0.95" />
+            </linearGradient>
 
             {#each hexCells as cell (cell.key)}
               <clipPath id={`clip-${cell.key}`}>
@@ -1231,16 +1353,19 @@
 
               {#if cell.bs}
                 {#if cell.img}
-                  <image
-                    href={cell.img}
-                    x={cell.cx - HEX_CLIP}
-                    y={cell.cy - HEX_CLIP}
-                    width={HEX_CLIP * 2}
-                    height={HEX_CLIP * 2}
-                    preserveAspectRatio="xMidYMid slice"
-                    clip-path={`url(#clip-${cell.key})`}
-                    onerror={() => markIconBroken(cell.bs!.bee, cell.bs!.gifted)}
-                  />
+                  {#key cell.isRollTarget ? `${cell.key}-${animNonce}` : cell.key}
+                    <image
+                      class={cell.isRollTarget ? 'roll-pop' : ''}
+                      href={cell.img}
+                      x={cell.cx - HEX_CLIP}
+                      y={cell.cy - HEX_CLIP}
+                      width={HEX_CLIP * 2}
+                      height={HEX_CLIP * 2}
+                      preserveAspectRatio="xMidYMid slice"
+                      clip-path={`url(#clip-${cell.key})`}
+                      onerror={() => markIconBroken(cell.bs!.bee, cell.bs!.gifted)}
+                    />
+                  {/key}
                 {:else}
                   <text
                     x={cell.cx}
@@ -1267,6 +1392,14 @@
                   <polygon
                     points={cell.clipPts}
                     fill="rgba(255, 110, 48, 0.28)"
+                    pointer-events="none"
+                  />
+                {/if}
+
+                {#if cell.isSuggested}
+                  <polygon
+                    points={cell.clipPts}
+                    fill="rgba(255, 212, 59, 0.22)"
                     pointer-events="none"
                   />
                 {/if}
@@ -1310,16 +1443,30 @@
               {:else if cell.isMustRm}
                 <circle cx={cell.cx + 16} cy={cell.cy - 13} r="7" fill="#e67e22" stroke="#0c0e13" stroke-width="1.5" />
                 <text x={cell.cx + 16} y={cell.cy - 9.5} text-anchor="middle" font-size="10" font-weight="800" fill="#fff">×</text>
+              {:else if cell.isSuggested}
+                <circle cx={cell.cx + 16} cy={cell.cy - 13} r="6.5" fill="#ffd43b" stroke="#0c0e13" stroke-width="1.5" />
+                <text x={cell.cx + 16} y={cell.cy - 9.5} text-anchor="middle" font-size="9" font-weight="900" fill="#171203">?</text>
               {:else if cell.isRep}
                 <circle cx={cell.cx + 17} cy={cell.cy - 14} r="4.2" fill="#3bd186" stroke="#0c0e13" stroke-width="1.5" />
               {/if}
 
               {#if cell.isRollTarget || cell.isMutTarget}
+                {#key `ripple-${cell.key}-${animNonce}`}
+                  <polygon
+                    class="rj-ripple"
+                    points={cell.outerPts}
+                    fill="none"
+                    stroke={cell.isMutTarget ? cell.mutColor : '#3bd186'}
+                    stroke-width="3.5"
+                    stroke-linejoin="round"
+                    pointer-events="none"
+                  />
+                {/key}
                 <polygon
                   points={cell.outerPts}
                   fill="none"
-                  stroke="#ffffff"
-                  stroke-width="3.2"
+                  stroke={cell.isMutTarget ? cell.mutColor : '#63ffae'}
+                  stroke-width="3"
                   stroke-linejoin="round"
                 />
               {/if}
@@ -1364,19 +1511,113 @@
             </g>
           {/if}
 
-          {#if activeArrow}
-            <line
-              x1={activeArrow.x1}
-              y1={activeArrow.y1}
-              x2={activeArrow.x2}
-              y2={activeArrow.y2}
-              stroke="#ffffff"
-              stroke-width="3.5"
-              stroke-linecap="round"
-              marker-start="url(#swap-arrow)"
-              marker-end="url(#swap-arrow)"
-              pointer-events="none"
-            />
+          <!-- Chess.com-style curved motion blur swap animation -->
+          {#if swapAnim}
+            {#key `swap-${animNonce}`}
+              <g pointer-events="none">
+                <path
+                  class="swap-arc-trail"
+                  d={swapAnim.pathAB}
+                  fill="none"
+                  stroke="#4dabf7"
+                  stroke-width="9"
+                  stroke-linecap="round"
+                  opacity="0.35"
+                  filter="url(#combo-glow)"
+                />
+                <path
+                  class="swap-arc-trail"
+                  d={swapAnim.pathBA}
+                  fill="none"
+                  stroke="#ffd43b"
+                  stroke-width="9"
+                  stroke-linecap="round"
+                  opacity="0.35"
+                  filter="url(#combo-glow)"
+                />
+                <path
+                  class="swap-arc-trail"
+                  d={swapAnim.pathAB}
+                  fill="none"
+                  stroke="#8aeaff"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                />
+                <path
+                  class="swap-arc-trail"
+                  d={swapAnim.pathBA}
+                  fill="none"
+                  stroke="#ffe680"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                />
+
+                {#each swapAnim.ghostsA as g}
+                  <circle
+                    class="ghost-dot"
+                    cx={g.x}
+                    cy={g.y}
+                    r="11"
+                    fill="#63f2ff"
+                    style={`opacity: ${g.o}; animation-delay: ${g.delay}ms;`}
+                  />
+                {/each}
+                {#each swapAnim.ghostsB as g}
+                  <circle
+                    class="ghost-dot"
+                    cx={g.x}
+                    cy={g.y}
+                    r="11"
+                    fill="#ffd43b"
+                    style={`opacity: ${g.o}; animation-delay: ${g.delay}ms;`}
+                  />
+                {/each}
+
+                {#if swapAnim.imgA}
+                  <image
+                    class="flying-bee"
+                    href={swapAnim.imgA}
+                    x="-20"
+                    y="-20"
+                    width="40"
+                    height="40"
+                    style={`offset-path: path('${swapAnim.pathAB}');`}
+                  />
+                {/if}
+                {#if swapAnim.imgB}
+                  <image
+                    class="flying-bee reverse"
+                    href={swapAnim.imgB}
+                    x="-20"
+                    y="-20"
+                    width="40"
+                    height="40"
+                    style={`offset-path: path('${swapAnim.pathBA}');`}
+                  />
+                {/if}
+
+                <rect
+                  x={swapAnim.midX - 16}
+                  y={swapAnim.midY - 10}
+                  width="32"
+                  height="20"
+                  rx="6"
+                  fill="#10131c"
+                  stroke="#63f2ff"
+                  stroke-width="1.5"
+                />
+                <text
+                  x={swapAnim.midX}
+                  y={swapAnim.midY + 4}
+                  text-anchor="middle"
+                  font-size="10"
+                  font-weight="800"
+                  fill="#ffffff"
+                >
+                  SW
+                </text>
+              </g>
+            {/key}
           {/if}
         </svg>
 
@@ -1597,6 +1838,7 @@
                 >+</button>
               </div>
             </div>
+
             <div class="setting-row">
               <span>Приоритет</span>
               <div class="seg">
@@ -1629,8 +1871,51 @@
                 </button>
               </div>
             </div>
+
             <div class="setting-row">
-              <span>Сохранять уже активные комбо</span>
+              <span>Авто-замена</span>
+              <div class="seg">
+                <button
+                  class={autoReplaceMaxRarity === 'none' ? 'active' : ''}
+                  onclick={() => {
+                    autoReplaceMaxRarity = 'none';
+                    persistAutosave();
+                  }}
+                >
+                  Выкл
+                </button>
+                <button
+                  class={autoReplaceMaxRarity === 'Rare' ? 'active' : ''}
+                  onclick={() => {
+                    autoReplaceMaxRarity = 'Rare';
+                    persistAutosave();
+                  }}
+                >
+                  Rare
+                </button>
+                <button
+                  class={autoReplaceMaxRarity === 'Epic' ? 'active' : ''}
+                  onclick={() => {
+                    autoReplaceMaxRarity = 'Epic';
+                    persistAutosave();
+                  }}
+                >
+                  Epic
+                </button>
+                <button
+                  class={autoReplaceMaxRarity === 'Legendary' ? 'active' : ''}
+                  onclick={() => {
+                    autoReplaceMaxRarity = 'Legendary';
+                    persistAutosave();
+                  }}
+                >
+                  Leg
+                </button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span>Сохранять активные комбо</span>
               <button
                 class={preserveExisting ? 'toggle on' : 'toggle'}
                 onclick={() => {
@@ -1641,6 +1926,23 @@
                 {preserveExisting ? 'Да' : 'Нет'}
               </button>
             </div>
+
+            {#if autoReplaceMaxRarity !== 'none'}
+              <div class="setting-row">
+                <span>Защищать ★ и мутации</span>
+                <button
+                  class={protectGifted && protectMutated ? 'toggle on' : 'toggle'}
+                  onclick={() => {
+                    const next = !(protectGifted && protectMutated);
+                    protectGifted = next;
+                    protectMutated = next;
+                    persistAutosave();
+                  }}
+                >
+                  {protectGifted && protectMutated ? 'Да' : 'Нет'}
+                </button>
+              </div>
+            {/if}
           </div>
 
           <div>
@@ -1857,6 +2159,24 @@
               </div>
             </div>
 
+            {#if solveResult.suggested_removals && solveResult.suggested_removals.length > 0}
+              <div class="suggested-box">
+                <div class="suggested-head">
+                  Предложено заменить ({solveResult.suggested_removals.length})
+                </div>
+                <div class="suggested-chips">
+                  {#each solveResult.suggested_removals as sr}
+                    <div class="suggested-chip">
+                      <img src={iconUrl(sr.bee, sr.gifted) ?? `/bees/${sr.bee}.png`} alt={sr.bee} />
+                      <span class="mono" style="color: #ffe075;">{sr.slot}</span>
+                      <span>{shortBeeName(sr.bee)}</span>
+                      <span class="muted">~{fmtHoney(sr.bee_value_honey)}</span>
+                    </div>
+                  {/each}
+                </div>
+              </div>
+            {/if}
+
             {#if solveResult.remaining_removals.length > 0}
               <div class="toast err" style="border-color: rgba(255,146,43,0.5); color: #ffc68f; background: var(--warn-soft);">
                 Свободно под удаление: {solveResult.remaining_removals.join(', ')}
@@ -1865,29 +2185,26 @@
 
             <div class="row" style="justify-content: space-between;">
               <div class="tool-group">
-                <button disabled={stepIndex < 0} onclick={() => (stepIndex = -1)}>◀</button>
+                <button disabled={stepIndex < 0} onclick={() => { stopAutoPlay(); goToStep(-1); }}>◀</button>
+                <button disabled={stepIndex < 0} onclick={() => { stopAutoPlay(); goToStep(stepIndex - 1); }}>←</button>
                 <button
-                  disabled={stepIndex < 0}
-                  onclick={() => (stepIndex = Math.max(-1, stepIndex - 1))}
+                  class={playing ? 'active' : ''}
+                  disabled={solveResult.actions.length === 0}
+                  onclick={toggleAutoPlay}
                 >
-                  ←
+                  {playing ? '❚❚ Пауза' : '▶ Авто'}
                 </button>
-                <span class="muted mono" style="padding: 0 6px;">
+                <button
+                  disabled={stepIndex >= solveResult.actions.length - 1}
+                  onclick={() => { stopAutoPlay(); goToStep(stepIndex + 1); }}
+                >→</button>
+                <button
+                  disabled={stepIndex >= solveResult.actions.length - 1}
+                  onclick={() => { stopAutoPlay(); goToStep(solveResult!.actions.length - 1); }}
+                >▶</button>
+                <span class="muted mono" style="padding: 0 4px;">
                   {stepIndex + 1}/{solveResult.actions.length}
                 </span>
-                <button
-                  disabled={stepIndex >= solveResult.actions.length - 1}
-                  onclick={() =>
-                    (stepIndex = Math.min(solveResult!.actions.length - 1, stepIndex + 1))}
-                >
-                  →
-                </button>
-                <button
-                  disabled={stepIndex >= solveResult.actions.length - 1}
-                  onclick={() => (stepIndex = solveResult!.actions.length - 1)}
-                >
-                  ▶
-                </button>
               </div>
               <span class="muted mono">
                 {solveResult.elapsed_label ?? ''} · {solveResult.nodes_explored} узл.
@@ -1903,7 +2220,7 @@
                   <!-- svelte-ignore a11y_no_static_element_interactions -->
                   <div
                     class={i === stepIndex ? 'step-row active' : 'step-row'}
-                    onclick={() => (stepIndex = i)}
+                    onclick={() => { stopAutoPlay(); goToStep(i); }}
                   >
                     <span class="mono">{i + 1}. {act.dsl}</span>
                     <span class={`step-tag ${act.kind}`}>{stepLabel(act.kind)}</span>
@@ -1997,7 +2314,6 @@
   </div>
 </div>
 
-<!-- Sleek built-in tooltip (replaces native browser title) -->
 {#if hoveredCell}
   <div class="bee-tooltip" style={tooltipStyle}>
     {#if hoveredCell.bs && hoveredBeeMeta}
@@ -2038,6 +2354,8 @@
           <span class="tip-pill" style="border-color: #f05a68; color: #ffb0b9;">Замок</span>
         {:else if hoveredCell.isMustRm}
           <span class="tip-pill" style="border-color: #ff922b; color: #ffc68f;">Удалить</span>
+        {:else if hoveredCell.isSuggested}
+          <span class="tip-pill gold">Авто-замена</span>
         {:else if hoveredCell.isRep}
           <span class="tip-pill" style="border-color: #3bd186; color: #9df0c6;">Можно RJ</span>
         {/if}
