@@ -10,7 +10,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use bss_core::{
     Action, AutoReplacePolicy, BSS_STAGGER, BeeId, ComboCatalog, DesiredBee, EconomyData, Hive,
-    HiveMask, PlayerBudget, Rarity, SolveRequest, decode_hive, decode_plan, encode_hive,
+    HiveMask, PlayerBudget, Rarity, RemoveBee, SolveRequest, decode_hive, decode_plan, encode_hive,
     parse_slot, simulate_plan, solve,
 };
 use include_dir::{Dir, include_dir};
@@ -18,7 +18,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tower_http::cors::{Any, CorsLayer};
 
-// Embedded frontend (built by `cd web && npm run build`) and default data files.
 static WEB_DIST: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/../../web/dist");
 static DEFAULT_ECONOMY: &str = include_str!("../../../data/economy.json");
 static DEFAULT_COMBOS: &str = include_str!("../../../data/combos.json");
@@ -274,12 +273,20 @@ struct DesiredBeeDto {
 }
 
 #[derive(Deserialize)]
+struct RemoveBeeDto {
+    bee: String,
+    count: u8,
+}
+
+#[derive(Deserialize)]
 struct SolveApiRequest {
     hive_dsl: String,
     #[serde(default)]
     combo_ids: Vec<String>,
     #[serde(default)]
     desired_bees: Vec<DesiredBeeDto>,
+    #[serde(default)]
+    remove_bees: Vec<RemoveBeeDto>,
     #[serde(default)]
     locked_slots: Vec<String>,
     #[serde(default)]
@@ -421,6 +428,14 @@ async fn post_solve(
         desired_bees.push(DesiredBee::new(bee, dto.gifted, dto.min_count));
     }
 
+    let mut remove_bees = Vec::with_capacity(req.remove_bees.len());
+    for dto in req.remove_bees {
+        let Some(bee) = BeeId::from_code(dto.bee.trim()) else {
+            return bad_request(format!("unknown bee code '{}'", dto.bee));
+        };
+        remove_bees.push(RemoveBee::new(bee, dto.count));
+    }
+
     let budget = PlayerBudget {
         free_swappers: req.free_swappers,
         shop_swappers_bought: req.shop_swappers_bought,
@@ -431,7 +446,8 @@ async fn post_solve(
     let replace_all_unlocked = req.replace_all_unlocked;
     let replaceable_slots_raw = req.replaceable_slots;
     let preserve_existing_combos = req.preserve_existing_combos;
-    let max_nodes = req.max_nodes.or(Some(2_000_000));
+    // Govern search by real 5s wall clock instead of cutting off early at 2M nodes!
+    let max_nodes = req.max_nodes;
     let time_limit_ms = req.time_limit_ms.or(Some(5_000));
     let state_bg = Arc::clone(&state);
 
@@ -476,6 +492,7 @@ async fn post_solve(
             reserved_slots: reserved,
             replaceable_slots: replaceable,
             must_remove_slots: must_remove,
+            remove_bees,
             auto_replace,
             budget,
             economy: &state_bg.economy,
@@ -488,7 +505,7 @@ async fn post_solve(
         let after = simulate_plan(&hive, &sol.actions, hard_locked, sol.effective_replaceable)
             .map_err(|e| format!("verification failed: {e}"))?;
 
-        let mut dsl_lines = Vec::with_capacity(sol.actions.len() + sol.placements.len() + 4);
+        let mut dsl_lines = Vec::with_capacity(sol.actions.len() + sol.placements.len() + 5);
         dsl_lines.push(format!(
             "OK swaps={} tickets={} rj={:.0} honey={} total={} mut={} nodes={} time={} partial={}",
             sol.cost.swaps_used,
@@ -509,6 +526,15 @@ async fn post_solve(
                 .collect::<Vec<_>>()
                 .join(",");
             dsl_lines.push(format!("P {} {}", p.combo_id, slots));
+        }
+        if !sol.removed_by_type.is_empty() {
+            let rm = sol
+                .removed_by_type
+                .iter()
+                .map(|r| format!("{}({}{})", r.slot, r.bee.code(), if r.gifted { "*" } else { "" }))
+                .collect::<Vec<_>>()
+                .join(",");
+            dsl_lines.push(format!("DEL {rm}"));
         }
         if !sol.suggested_removals.is_empty() {
             let sug = sol
@@ -568,12 +594,25 @@ async fn post_solve(
                 "name": p.combo_name,
                 "slots": p.slots.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
             })).collect::<Vec<_>>(),
+            "removed_by_type": sol.removed_by_type.iter().map(|r| json!({
+                "slot": r.slot.to_string(),
+                "bee": r.bee.code(),
+                "gifted": r.gifted,
+                "mutation": r.mutation.map(|m| m.code()),
+                "bee_value_honey": r.bee_value_honey,
+            })).collect::<Vec<_>>(),
             "suggested_removals": sol.suggested_removals.iter().map(|sr| json!({
                 "slot": sr.slot.to_string(),
                 "bee": sr.bee.code(),
                 "gifted": sr.gifted,
                 "mutation": sr.mutation.map(|m| m.code()),
                 "bee_value_honey": sr.bee_value_honey,
+            })).collect::<Vec<_>>(),
+            "mutations_needed_list": sol.mutations_needed_list.iter().map(|mt| json!({
+                "slot": mt.slot.to_string(),
+                "bee": mt.bee.code(),
+                "mutation": mt.mutation.code(),
+                "mutation_name": mt.mutation.name(),
             })).collect::<Vec<_>>(),
             "initial_matches": initial_matches,
             "step_matches": step_matches,

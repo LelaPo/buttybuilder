@@ -360,6 +360,7 @@ fn cmd_solve(args: &[String]) -> Result<(), String> {
         max_nodes,
         time_limit_ms,
         auto_replace: bss_core::AutoReplacePolicy::disabled(),
+        remove_bees: vec![],
     })
     .map_err(|e| e.to_string())?;
 
