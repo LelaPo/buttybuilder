@@ -117,6 +117,14 @@ impl ComboDef {
         self.cells.iter().map(|c| c.offset).collect()
     }
 
+    pub fn has_mutation_req(&self) -> bool {
+        self.cells.iter().any(|c| c.mutation.is_some())
+    }
+
+    pub fn gifted_count(&self) -> usize {
+        self.cells.iter().filter(|c| c.gifted).count()
+    }
+
     /// Generate every valid concrete placement of this combo inside the 5x10 hive.
     pub fn placements(&self, stagger: ColumnStagger) -> Vec<(HiveMask, Vec<Slot>)> {
         let shape = self.shape();
@@ -178,8 +186,7 @@ impl ComboCatalog {
         self.combos.iter().find(|c| c.id == id)
     }
 
-    /// Find all non-conflicting matches of catalog combos currently present on `hive`.
-    /// (Greedy preview by order; exact conflict resolution lives in the solver crate module.)
+    /// Find raw matching placements (may overlap each other).
     pub fn find_matches(&self, hive: &Hive, stagger: ColumnStagger) -> Vec<(&ComboDef, HiveMask)> {
         let mut found = Vec::new();
         for combo in &self.combos {
@@ -190,5 +197,43 @@ impl ComboCatalog {
             }
         }
         found
+    }
+
+    /// Find strictly NON-OVERLAPPING active combos currently present on `hive`.
+    /// No bee slot can ever belong to two returned combos (enforces BSS Hive Combo rule).
+    /// Priority: mutation combos > gifted combos > larger combos > catalog order.
+    pub fn find_active_disjoint(
+        &self,
+        hive: &Hive,
+        stagger: ColumnStagger,
+    ) -> Vec<(&ComboDef, HiveMask, Vec<Slot>)> {
+        let mut candidates: Vec<(usize, &ComboDef, HiveMask, Vec<Slot>)> = Vec::new();
+        for (order_idx, combo) in self.combos.iter().enumerate() {
+            for (mask, slots) in combo.placements(stagger) {
+                if combo.matches_at(hive, &slots) {
+                    candidates.push((order_idx, combo, mask, slots));
+                }
+            }
+        }
+
+        // Strictest combos win ties when two candidate combos share a bee.
+        candidates.sort_by(|a, b| {
+            b.1.has_mutation_req()
+                .cmp(&a.1.has_mutation_req())
+                .then_with(|| b.1.gifted_count().cmp(&a.1.gifted_count()))
+                .then_with(|| b.1.cells.len().cmp(&a.1.cells.len()))
+                .then_with(|| a.0.cmp(&b.0))
+        });
+
+        let mut used = HiveMask::EMPTY;
+        let mut active = Vec::new();
+        for (_, combo, mask, slots) in candidates {
+            if mask.intersects(used) {
+                continue;
+            }
+            used |= mask;
+            active.push((combo, mask, slots));
+        }
+        active
     }
 }

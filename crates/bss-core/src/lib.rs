@@ -214,9 +214,70 @@ mod tests {
             Some(BeeSlot::new(BeeId::Rascal, false)),
         );
 
-        let found = catalog.find_matches(&hive, BSS_STAGGER);
+        let found = catalog.find_active_disjoint(&hive, BSS_STAGGER);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].0.id, "leafy_landmines");
+    }
+
+    #[test]
+    fn active_disjoint_never_shares_a_bee_between_combos() {
+        let catalog = ComboCatalog::load(data_path("combos.json")).unwrap();
+        // Fill entire 5x10 hive with Rascal Bees -> dozens of overlapping Mischief Maker matches!
+        let mut hive = Hive::empty();
+        for s in Slot::all() {
+            hive.set(s, Some(BeeSlot::new(BeeId::Rascal, false)));
+        }
+        let active = catalog.find_active_disjoint(&hive, BSS_STAGGER);
+        assert!(!active.is_empty());
+        let mut used = HiveMask::EMPTY;
+        for (_, mask, _) in active {
+            assert!(!mask.intersects(used), "two active combos shared a bee!");
+            used |= mask;
+        }
+    }
+
+    #[test]
+    fn solver_returns_immediately_for_existing_combo_on_full_hive() {
+        let econ = EconomyData::load(data_path("economy.json")).unwrap();
+        let catalog = ComboCatalog::load(data_path("combos.json")).unwrap();
+        let leafy = catalog.by_id("leafy_landmines").unwrap();
+
+        let mut hive = Hive::empty();
+        for s in Slot::all() {
+            hive.set(s, Some(BeeSlot::new(BeeId::Buoyant, true)));
+        }
+        hive.set(
+            Slot::from_col_row(1, 4).unwrap(),
+            Some(BeeSlot::new(BeeId::Bomber, false)),
+        );
+        hive.set(
+            Slot::from_col_row(1, 5).unwrap(),
+            Some(BeeSlot::new(BeeId::Looker, false)),
+        );
+        hive.set(
+            Slot::from_col_row(2, 5).unwrap(),
+            Some(BeeSlot::new(BeeId::Rascal, false)),
+        );
+
+        let sol = solve(&SolveRequest {
+            hive: &hive,
+            target_combos: vec![leafy],
+            desired_bees: vec![],
+            locked_slots: HiveMask::EMPTY,
+            replaceable_slots: hive.occupied_mask(),
+            must_remove_slots: HiveMask::EMPTY,
+            budget: PlayerBudget::default(),
+            economy: &econ,
+            stagger: BSS_STAGGER,
+            max_nodes: Some(50_000),
+            time_limit_ms: Some(1_000),
+        })
+        .expect("must terminate instantaneously with 0 cost");
+
+        assert_eq!(sol.cost.swaps_used, 0);
+        assert_eq!(sol.cost.expected_rj, 0.0);
+        assert!(!sol.timed_out);
+        assert!(sol.nodes_explored < 100);
     }
 
     #[test]
@@ -250,6 +311,7 @@ mod tests {
             economy: &econ,
             stagger: BSS_STAGGER,
             max_nodes: None,
+            time_limit_ms: None,
         })
         .expect("should solve in place");
 
@@ -284,6 +346,7 @@ mod tests {
             economy: &econ,
             stagger: BSS_STAGGER,
             max_nodes: None,
+            time_limit_ms: None,
         })
         .unwrap();
         assert_eq!(sol_rj.cost.swaps_used, 0);
@@ -306,6 +369,7 @@ mod tests {
             economy: &econ,
             stagger: BSS_STAGGER,
             max_nodes: None,
+            time_limit_ms: None,
         })
         .unwrap();
         assert_eq!(sol_sw.cost.swaps_used, 1);
@@ -345,6 +409,7 @@ mod tests {
             economy: &econ,
             stagger: BSS_STAGGER,
             max_nodes: None,
+            time_limit_ms: None,
         })
         .expect("should rescue mythic and roll bomber");
 
@@ -382,6 +447,7 @@ mod tests {
             economy: &econ,
             stagger: BSS_STAGGER,
             max_nodes: None,
+            time_limit_ms: None,
         })
         .expect("should pack both combos without overlap");
 
@@ -423,6 +489,7 @@ mod tests {
             economy: &econ,
             stagger: BSS_STAGGER,
             max_nodes: None,
+            time_limit_ms: None,
         })
         .expect("should solve pure bee goal");
 
@@ -470,6 +537,7 @@ mod tests {
             economy: &econ,
             stagger: BSS_STAGGER,
             max_nodes: None,
+            time_limit_ms: None,
         })
         .expect("should solve joint combo + bees");
 
@@ -506,6 +574,7 @@ mod tests {
             economy: &econ,
             stagger: BSS_STAGGER,
             max_nodes: None,
+            time_limit_ms: None,
         })
         .expect("must re-roll bomber");
 
