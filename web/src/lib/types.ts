@@ -56,6 +56,11 @@ export interface DesiredBeeInput {
   min_count: number;
 }
 
+export interface RemoveBeeInput {
+  bee: string;
+  count: number;
+}
+
 export interface PlacedCombo {
   id: string;
   name: string;
@@ -69,6 +74,13 @@ export interface SuggestedRemovalDto {
   gifted: boolean;
   mutation: string | null;
   bee_value_honey: number;
+}
+
+export interface MutationTodoDto {
+  slot: string;
+  bee: string;
+  mutation: string;
+  mutation_name: string;
 }
 
 export interface ActionDto {
@@ -100,7 +112,9 @@ export interface SolveResponse {
   };
   nodes_explored: number;
   placements: PlacedCombo[];
+  removed_by_type?: SuggestedRemovalDto[];
   suggested_removals?: SuggestedRemovalDto[];
+  mutations_needed_list?: MutationTodoDto[];
   initial_matches?: PlacedCombo[];
   step_matches?: PlacedCombo[][];
   final_matches?: PlacedCombo[];
@@ -132,6 +146,7 @@ export interface SavedBuild {
   replaceable: string[];
   mustRemove: string[];
   desiredBees: DesiredBeeInput[];
+  removeBees?: RemoveBeeInput[];
   selectedCombos: string[];
   availableSwappers: number;
   priorityMode: PriorityMode;

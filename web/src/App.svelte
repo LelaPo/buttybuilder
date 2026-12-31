@@ -19,6 +19,7 @@
     PlacedCombo,
     PriorityMode,
     Rarity,
+    RemoveBeeInput,
     SavedBuild,
     ScanResponse,
     SolveResponse
@@ -179,6 +180,13 @@
     ghostsB: { pts: string; o: number; delay: number }[];
   }
 
+  interface CompositionItem {
+    code: string;
+    name: string;
+    total: number;
+    gifted: number;
+  }
+
   function makeEmptyGrid(): (BeeSlot | null)[][] {
     return Array.from({ length: HIVE_ROWS }, () =>
       Array.from({ length: HIVE_COLS }, () => null)
@@ -249,6 +257,11 @@
   let desiredGifted = $state(false);
   let desiredCount = $state(1);
   let desiredBees = $state<DesiredBeeInput[]>([]);
+
+  let showRemovePicker = $state(false);
+  let removeSearch = $state('');
+  let removeCount = $state(1);
+  let removeBees = $state<RemoveBeeInput[]>([]);
 
   let comboSearch = $state('');
   let comboFilter = $state<ComboFilter>('all');
@@ -439,6 +452,45 @@
     return { total, gifted, giftedTypes: giftedTypes.size, types: types.size, mutated };
   });
 
+  // Live composition breakdown of `activeGrid` (e.g., Buoyant x16, Tadpole x12...)
+  let hiveComposition = $derived.by((): CompositionItem[] => {
+    const map = new Map<string, { total: number; gifted: number }>();
+    for (let r = 0; r < HIVE_ROWS; r++) {
+      for (let c = 0; c < HIVE_COLS; c++) {
+        const bs = activeGrid[r][c];
+        if (!bs) continue;
+        const cur = map.get(bs.bee) ?? { total: 0, gifted: 0 };
+        cur.total++;
+        if (bs.gifted) cur.gifted++;
+        map.set(bs.bee, cur);
+      }
+    }
+    return Array.from(map.entries())
+      .map(([code, v]) => ({
+        code,
+        name: shortBeeName(code),
+        total: v.total,
+        gifted: v.gifted
+      }))
+      .sort((a, b) => b.total - a.total || b.gifted - a.gifted || a.name.localeCompare(b.name));
+  });
+
+  // Counts currently in editable `grid` for the Remove-by-Type picker
+  let ownedCountByBee = $derived.by(() => {
+    const map = new Map<string, { total: number; gifted: number }>();
+    for (let r = 0; r < HIVE_ROWS; r++) {
+      for (let c = 0; c < HIVE_COLS; c++) {
+        const bs = grid[r][c];
+        if (!bs) continue;
+        const cur = map.get(bs.bee) ?? { total: 0, gifted: 0 };
+        cur.total++;
+        if (bs.gifted) cur.gifted++;
+        map.set(bs.bee, cur);
+      }
+    }
+    return map;
+  });
+
   let comboMetaBySlot = $derived.by(() => {
     const map = new Map<string, { color: string; name: string; bonus: string }>();
     displayedCombos.forEach((p, idx) => {
@@ -596,6 +648,15 @@
       .sort((a, b) => RARITY_RANK[a.rarity] - RARITY_RANK[b.rarity] || a.name.localeCompare(b.name));
   });
 
+  // Remove-by-type picker lists only bees actually present in the current hive (sorted by count desc!).
+  let filteredRemoveBees = $derived.by((): CompositionItem[] => {
+    const q = removeSearch.trim().toLowerCase();
+    return Array.from(ownedCountByBee.entries())
+      .map(([code, v]) => ({ code, name: shortBeeName(code), total: v.total, gifted: v.gifted }))
+      .filter((item) => !q || item.name.toLowerCase().includes(q) || item.code.toLowerCase().includes(q))
+      .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+  });
+
   let comboViews = $derived.by((): ComboView[] => {
     const rMini = 10;
     return (meta?.combos ?? []).map((c) => {
@@ -667,6 +728,7 @@
       replaceable: Array.from(replaceable),
       mustRemove: Array.from(mustRemove),
       desiredBees: desiredBees.map((d) => ({ ...d })),
+      removeBees: removeBees.map((r) => ({ ...r })),
       selectedCombos: Array.from(selectedCombos),
       availableSwappers,
       priorityMode,
@@ -685,6 +747,7 @@
     replaceable = new Set(b.replaceable ?? []);
     mustRemove = new Set(b.mustRemove ?? []);
     desiredBees = (b.desiredBees ?? []).map((d) => ({ ...d }));
+    removeBees = (b.removeBees ?? []).map((r) => ({ ...r }));
     selectedCombos = new Set(b.selectedCombos ?? []);
     availableSwappers = clampInt(Number(b.availableSwappers) || 0, 0, 50);
     priorityMode = b.priorityMode ?? 'balanced';
@@ -783,6 +846,7 @@
       syncDslFromGrid();
       mustRemove = new Set();
       replaceable = new Set();
+      removeBees = [];
       resetPlayback();
       persistAutosave();
       scheduleAutoScan(true);
@@ -1000,6 +1064,29 @@
     persistAutosave();
   }
 
+  function addRemoveBee(code: string) {
+    const owned = ownedCountByBee.get(code)?.total ?? 1;
+    const cnt = clampInt(removeCount, 1, Math.max(1, owned));
+    const idx = removeBees.findIndex((r) => r.bee === code);
+    if (idx !== -1) {
+      const next = removeBees.slice();
+      next[idx] = { ...next[idx], count: cnt };
+      removeBees = next;
+    } else {
+      removeBees = [...removeBees, { bee: code, count: cnt }];
+    }
+    showRemovePicker = false;
+    removeSearch = '';
+    resetPlayback();
+    persistAutosave();
+  }
+
+  function removeRemoveBee(idx: number) {
+    removeBees = removeBees.filter((_, i) => i !== idx);
+    resetPlayback();
+    persistAutosave();
+  }
+
   function applyHiveDsl() {
     errorMsg = '';
     try {
@@ -1020,6 +1107,7 @@
     locked = new Set();
     replaceable = new Set();
     mustRemove = new Set();
+    removeBees = [];
     liveCombos = [];
     lastComboKeys = new Set();
     resetPlayback();
@@ -1033,6 +1121,7 @@
     grid = decodeHive(dsl);
     locked = new Set();
     mustRemove = new Set();
+    removeBees = [];
     replaceable = new Set([
       'c1r1', 'c2r1', 'c3r1', 'c4r1', 'c5r1',
       'c1r2', 'c2r2', 'c3r2', 'c4r2', 'c5r2'
@@ -1060,6 +1149,7 @@
     locked = new Set();
     replaceable = new Set();
     mustRemove = new Set();
+    removeBees = [];
     resetPlayback();
     persistAutosave();
   }
@@ -1092,8 +1182,13 @@
     errorMsg = '';
     statusMsg = '';
     stopAutoPlay();
-    if (selectedCombos.size === 0 && desiredBees.length === 0 && mustRemove.size === 0) {
-      errorMsg = 'Добавь цель: комбо, пчелу или слот на удаление.';
+    if (
+      selectedCombos.size === 0 &&
+      desiredBees.length === 0 &&
+      mustRemove.size === 0 &&
+      removeBees.length === 0
+    ) {
+      errorMsg = 'Добавь цель: комбо, нужную пчелу или кого удалить.';
       tab = 'goals';
       return;
     }
@@ -1106,6 +1201,7 @@
           hive_dsl: encodeHive(grid),
           combo_ids: Array.from(selectedCombos),
           desired_bees: desiredBees,
+          remove_bees: removeBees,
           locked_slots: Array.from(locked),
           replaceable_slots: Array.from(replaceable),
           must_remove_slots: Array.from(mustRemove),
@@ -1116,7 +1212,6 @@
           free_swappers: clampInt(availableSwappers, 0, 50),
           shop_swappers_bought: 0,
           ticket_honey_equiv: PRIORITY_TICKET_HONEY[priorityMode],
-          max_nodes: 2000000,
           time_limit_ms: 5000
         })
       });
@@ -1656,6 +1751,7 @@
         {/if}
       </div>
 
+      <!-- Live active combos -->
       {#if displayedCombos.length > 0}
         <div class="active-combos-bar">
           {#each displayedCombos as combo, idx}
@@ -1672,6 +1768,32 @@
               </div>
             </div>
           {/each}
+        </div>
+      {/if}
+
+      <!-- Live Hive Composition breakdown -->
+      {#if hiveComposition.length > 0}
+        <div class="comp-bar">
+          <div class="comp-head">
+            <span>Состав улья</span>
+            <span class="mono">{hiveStats.total} / 50</span>
+          </div>
+          <div class="comp-grid">
+            {#each hiveComposition as item (item.code)}
+              <button
+                class="comp-chip"
+                title={`Выбрать ${item.name} в кисть`}
+                onclick={() => pickBrushBee(item.code)}
+              >
+                <img src={`/bees/${item.code}.png`} alt={item.name} loading="lazy" />
+                <span>{item.name}</span>
+                <span class="comp-count">{item.total}</span>
+                {#if item.gifted > 0}
+                  <span class="comp-star">({item.gifted}★)</span>
+                {/if}
+              </button>
+            {/each}
+          </div>
         </div>
       {/if}
 
@@ -1701,8 +1823,8 @@
         </button>
         <button class={tab === 'goals' ? 'tab active' : 'tab'} onclick={() => (tab = 'goals')}>
           Цели
-          {#if selectedCombos.size + desiredBees.length > 0}
-            <span class="tab-badge">{selectedCombos.size + desiredBees.length}</span>
+          {#if selectedCombos.size + desiredBees.length + removeBees.length > 0}
+            <span class="tab-badge">{selectedCombos.size + desiredBees.length + removeBees.length}</span>
           {/if}
         </button>
         <button class={tab === 'plan' ? 'tab active' : 'tab'} onclick={() => (tab = 'plan')}>
@@ -1973,6 +2095,90 @@
             {/if}
           </div>
 
+          <!-- Remove by bee type (prefers ungifted first!) -->
+          <div>
+            <div class="section-head">
+              <span>Убрать по типу (сначала обычные)</span>
+              <button
+                style="padding: 5px 11px; font-size: 12px;"
+                onclick={() => (showRemovePicker = !showRemovePicker)}
+              >
+                {showRemovePicker ? 'Закрыть' : '+ Выбрать'}
+              </button>
+            </div>
+
+            {#if removeBees.length > 0}
+              <div class="desired-chips" style="margin-bottom: 8px;">
+                {#each removeBees as r, i}
+                  <div class="remove-chip">
+                    <img src={`/bees/${r.bee}.png`} alt={r.bee} />
+                    <span>{shortBeeName(r.bee)} ×{r.count}</span>
+                    <button
+                      class="ghost icon-only"
+                      style="padding: 2px 5px; color: #ffca99;"
+                      onclick={() => removeRemoveBee(i)}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                {/each}
+              </div>
+            {/if}
+
+            {#if showRemovePicker}
+              <div class="picker-popover">
+                <div class="row" style="margin-bottom: 8px;">
+                  <input
+                    class="search-input"
+                    type="search"
+                    placeholder="Найти пчелу из улья..."
+                    bind:value={removeSearch}
+                  />
+                  <div class="stepper">
+                    <button
+                      type="button"
+                      disabled={removeCount <= 1}
+                      onclick={() => (removeCount = clampInt(removeCount - 1, 1, 50))}
+                    >−</button>
+                    <input
+                      type="number"
+                      min="1"
+                      max="50"
+                      bind:value={removeCount}
+                      onblur={() => (removeCount = clampInt(removeCount, 1, 50))}
+                    />
+                    <button
+                      type="button"
+                      disabled={removeCount >= 50}
+                      onclick={() => (removeCount = clampInt(removeCount + 1, 1, 50))}
+                    >+</button>
+                  </div>
+                </div>
+                {#if filteredRemoveBees.length === 0}
+                  <div class="muted">В текущем улье нет подходящих пчёл.</div>
+                {:else}
+                  <div class="bee-grid" style="max-height: 190px;">
+                    {#each filteredRemoveBees as item (item.code)}
+                      <button class="bee-tile" onclick={() => addRemoveBee(item.code)}>
+                        <img class="bee-thumb" src={`/bees/${item.code}.png`} alt={item.name} loading="lazy" />
+                        <div style="min-width: 0;">
+                          <div class="bee-name">{item.name}</div>
+                          <div class="bee-sub">
+                            <span>есть {item.total}</span>
+                            {#if item.gifted > 0}
+                              <span style="color: var(--gold);">({item.gifted}★)</span>
+                            {/if}
+                          </div>
+                        </div>
+                      </button>
+                    {/each}
+                  </div>
+                {/if}
+              </div>
+            {/if}
+          </div>
+
+          <!-- Desired Bees -->
           <div>
             <div class="section-head">
               <span>Нужные пчёлы</span>
@@ -2058,6 +2264,7 @@
             {/if}
           </div>
 
+          <!-- All 204 Combos -->
           <div>
             <div class="section-head">
               <span>Комбо ({filteredComboViews.length} / {comboViews.length})</span>
@@ -2186,6 +2393,46 @@
                 <div class="v">{fmtHoney(solveResult.cost.expected_rj_honey)}</div>
               </div>
             </div>
+
+            {#if solveResult.mutations_needed_list && solveResult.mutations_needed_list.length > 0}
+              <div class="mutate-box">
+                <div class="mutate-head">
+                  Потом нужно мутировать ({solveResult.mutations_needed_list.length})
+                </div>
+                <div class="suggested-chips">
+                  {#each solveResult.mutations_needed_list as mt}
+                    <div
+                      class="suggested-chip"
+                      style={`border-color: ${mutColor(mt.mutation)};`}
+                    >
+                      <img src={`/bees/${mt.bee}.png`} alt={mt.bee} />
+                      <span class="mono" style={`color: ${mutColor(mt.mutation)};`}>{mt.slot}</span>
+                      <span>{shortBeeName(mt.bee)}</span>
+                      <span class="mono" style={`font-size: 11px; color: ${mutColor(mt.mutation)};`}>
+                        → {mt.mutation_name}
+                      </span>
+                    </div>
+                  {/each}
+                </div>
+              </div>
+            {/if}
+
+            {#if solveResult.removed_by_type && solveResult.removed_by_type.length > 0}
+              <div class="removed-box">
+                <div class="removed-head">
+                  Выбраны под удаление по типу ({solveResult.removed_by_type.length})
+                </div>
+                <div class="suggested-chips">
+                  {#each solveResult.removed_by_type as r}
+                    <div class="suggested-chip" style="border-color: rgba(255, 152, 56, 0.45);">
+                      <img src={iconUrl(r.bee, r.gifted) ?? `/bees/${r.bee}.png`} alt={r.bee} />
+                      <span class="mono" style="color: #ffca99;">{r.slot}</span>
+                      <span>{shortBeeName(r.bee)}{r.gifted ? ' ★' : ''}</span>
+                    </div>
+                  {/each}
+                </div>
+              </div>
+            {/if}
 
             {#if solveResult.suggested_removals && solveResult.suggested_removals.length > 0}
               <div class="suggested-box">
