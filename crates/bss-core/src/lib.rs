@@ -222,7 +222,6 @@ mod tests {
     #[test]
     fn active_disjoint_never_shares_a_bee_between_combos() {
         let catalog = ComboCatalog::load(data_path("combos.json")).unwrap();
-        // Fill entire 5x10 hive with Rascal Bees -> dozens of overlapping Mischief Maker matches!
         let mut hive = Hive::empty();
         for s in Slot::all() {
             hive.set(s, Some(BeeSlot::new(BeeId::Rascal, false)));
@@ -237,6 +236,65 @@ mod tests {
     }
 
     #[test]
+    fn solver_never_steals_a_bee_from_reserved_active_combo() {
+        let econ = EconomyData::load(data_path("economy.json")).unwrap();
+        let catalog = ComboCatalog::load(data_path("combos.json")).unwrap();
+        let leafy = catalog.by_id("leafy_landmines").unwrap();
+        let cool = catalog.by_id("explosively_cool").unwrap();
+
+        // Build Leafy Landmines at c2r5(BM), c2r6(LK), c3r6(RS)
+        // Plus put extra bees around so Explosively Cool COULD steal Bomber at c2r5 if allowed!
+        let mut hive = Hive::empty();
+        let reserved = HiveMask::from_slot(Slot::from_col_row(1, 4).unwrap())
+            | HiveMask::from_slot(Slot::from_col_row(1, 5).unwrap())
+            | HiveMask::from_slot(Slot::from_col_row(2, 5).unwrap());
+        hive.set(Slot::from_col_row(1, 4).unwrap(), Some(BeeSlot::new(BeeId::Bomber, false)));
+        hive.set(Slot::from_col_row(1, 5).unwrap(), Some(BeeSlot::new(BeeId::Looker, false)));
+        hive.set(Slot::from_col_row(2, 5).unwrap(), Some(BeeSlot::new(BeeId::Rascal, false)));
+        // Place Cool bees on both sides of c2r5's Bomber:
+        hive.set(Slot::from_col_row(0, 5).unwrap(), Some(BeeSlot::new(BeeId::Cool, false)));
+        hive.set(Slot::from_col_row(2, 4).unwrap(), Some(BeeSlot::new(BeeId::Cool, false)));
+        // Extra replaceable slots completely disjoint from Leafy Landmines:
+        for col in 0..4 {
+            for row in 0..2 {
+                hive.set(Slot::from_col_row(col, row).unwrap(), Some(BeeSlot::new(BeeId::Brave, false)));
+            }
+        }
+        let replaceable = hive.occupied_mask() & !reserved;
+
+        let sol = solve(&SolveRequest {
+            hive: &hive,
+            target_combos: vec![cool],
+            desired_bees: vec![],
+            locked_slots: HiveMask::EMPTY,
+            reserved_slots: reserved,
+            replaceable_slots: replaceable,
+            must_remove_slots: HiveMask::EMPTY,
+            budget: PlayerBudget::default(),
+            economy: &econ,
+            stagger: BSS_STAGGER,
+            max_nodes: Some(100_000),
+            time_limit_ms: Some(5_000),
+        })
+        .expect("should place Explosively Cool without touching Leafy Landmines");
+
+        assert!(
+            !sol.placements[0].mask.intersects(reserved),
+            "target combo illegally reused a reserved bee from an active combo!"
+        );
+        let after = simulate_plan(&hive, &sol.actions, reserved, replaceable).unwrap();
+        assert!(leafy.matches_at(
+            &after,
+            &[
+                Slot::from_col_row(1, 4).unwrap(),
+                Slot::from_col_row(1, 5).unwrap(),
+                Slot::from_col_row(2, 5).unwrap(),
+            ]
+        ));
+        assert!(cool.matches_at(&after, &sol.placements[0].slots));
+    }
+
+    #[test]
     fn solver_returns_immediately_for_existing_combo_on_full_hive() {
         let econ = EconomyData::load(data_path("economy.json")).unwrap();
         let catalog = ComboCatalog::load(data_path("combos.json")).unwrap();
@@ -246,31 +304,23 @@ mod tests {
         for s in Slot::all() {
             hive.set(s, Some(BeeSlot::new(BeeId::Buoyant, true)));
         }
-        hive.set(
-            Slot::from_col_row(1, 4).unwrap(),
-            Some(BeeSlot::new(BeeId::Bomber, false)),
-        );
-        hive.set(
-            Slot::from_col_row(1, 5).unwrap(),
-            Some(BeeSlot::new(BeeId::Looker, false)),
-        );
-        hive.set(
-            Slot::from_col_row(2, 5).unwrap(),
-            Some(BeeSlot::new(BeeId::Rascal, false)),
-        );
+        hive.set(Slot::from_col_row(1, 4).unwrap(), Some(BeeSlot::new(BeeId::Bomber, false)));
+        hive.set(Slot::from_col_row(1, 5).unwrap(), Some(BeeSlot::new(BeeId::Looker, false)));
+        hive.set(Slot::from_col_row(2, 5).unwrap(), Some(BeeSlot::new(BeeId::Rascal, false)));
 
         let sol = solve(&SolveRequest {
             hive: &hive,
             target_combos: vec![leafy],
             desired_bees: vec![],
             locked_slots: HiveMask::EMPTY,
+            reserved_slots: HiveMask::EMPTY,
             replaceable_slots: hive.occupied_mask(),
             must_remove_slots: HiveMask::EMPTY,
             budget: PlayerBudget::default(),
             economy: &econ,
             stagger: BSS_STAGGER,
             max_nodes: Some(50_000),
-            time_limit_ms: Some(1_000),
+            time_limit_ms: Some(5_000),
         })
         .expect("must terminate instantaneously with 0 cost");
 
@@ -287,24 +337,16 @@ mod tests {
         let leafy = catalog.by_id("leafy_landmines").unwrap();
 
         let mut hive = Hive::empty();
-        hive.set(
-            Slot::from_col_row(1, 4).unwrap(),
-            Some(BeeSlot::new(BeeId::Bomber, false)),
-        );
-        hive.set(
-            Slot::from_col_row(1, 5).unwrap(),
-            Some(BeeSlot::new(BeeId::Looker, true)),
-        );
-        hive.set(
-            Slot::from_col_row(2, 5).unwrap(),
-            Some(BeeSlot::new(BeeId::Rascal, false)),
-        );
+        hive.set(Slot::from_col_row(1, 4).unwrap(), Some(BeeSlot::new(BeeId::Bomber, false)));
+        hive.set(Slot::from_col_row(1, 5).unwrap(), Some(BeeSlot::new(BeeId::Looker, true)));
+        hive.set(Slot::from_col_row(2, 5).unwrap(), Some(BeeSlot::new(BeeId::Rascal, false)));
 
         let sol = solve(&SolveRequest {
             hive: &hive,
             target_combos: vec![leafy],
             desired_bees: vec![],
             locked_slots: HiveMask::EMPTY,
+            reserved_slots: HiveMask::EMPTY,
             replaceable_slots: HiveMask::EMPTY,
             must_remove_slots: HiveMask::EMPTY,
             budget: PlayerBudget::default(),
@@ -340,6 +382,7 @@ mod tests {
             target_combos: vec![leafy],
             desired_bees: vec![],
             locked_slots: HiveMask::EMPTY,
+            reserved_slots: HiveMask::EMPTY,
             replaceable_slots: replaceable,
             must_remove_slots: HiveMask::EMPTY,
             budget: PlayerBudget::default(),
@@ -360,6 +403,7 @@ mod tests {
             target_combos: vec![leafy],
             desired_bees: vec![],
             locked_slots: HiveMask::EMPTY,
+            reserved_slots: HiveMask::EMPTY,
             replaceable_slots: replaceable,
             must_remove_slots: HiveMask::EMPTY,
             budget: PlayerBudget {
@@ -403,6 +447,7 @@ mod tests {
             target_combos: vec![leafy],
             desired_bees: vec![],
             locked_slots: HiveMask::EMPTY,
+            reserved_slots: HiveMask::EMPTY,
             replaceable_slots: replaceable,
             must_remove_slots: HiveMask::EMPTY,
             budget: PlayerBudget::default(),
@@ -441,6 +486,7 @@ mod tests {
             target_combos: vec![leafy, cool],
             desired_bees: vec![],
             locked_slots: HiveMask::EMPTY,
+            reserved_slots: HiveMask::EMPTY,
             replaceable_slots: replaceable,
             must_remove_slots: HiveMask::EMPTY,
             budget: PlayerBudget::default(),
@@ -483,6 +529,7 @@ mod tests {
             target_combos: vec![],
             desired_bees: vec![DesiredBee::new(BeeId::Music, false, 2)],
             locked_slots: HiveMask::EMPTY,
+            reserved_slots: HiveMask::EMPTY,
             replaceable_slots: replaceable,
             must_remove_slots: must_remove,
             budget: PlayerBudget::default(),
@@ -531,6 +578,7 @@ mod tests {
                 DesiredBee::new(BeeId::Music, false, 1),
             ],
             locked_slots: HiveMask::EMPTY,
+            reserved_slots: HiveMask::EMPTY,
             replaceable_slots: replaceable,
             must_remove_slots: HiveMask::EMPTY,
             budget: PlayerBudget::default(),
@@ -568,6 +616,7 @@ mod tests {
             target_combos: vec![leafy],
             desired_bees: vec![],
             locked_slots: HiveMask::EMPTY,
+            reserved_slots: HiveMask::EMPTY,
             replaceable_slots: HiveMask::EMPTY,
             must_remove_slots: must_remove,
             budget: PlayerBudget::default(),

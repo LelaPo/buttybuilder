@@ -65,8 +65,8 @@ Solve/verify options:
   --free-swappers <N>     Free Slot-Swappers available (default: 0)
   --shop-bought <N>       Swappers already bought from shop (default: 0)
   --ticket-equiv <HONEY>  Override honey equivalent of 1 ticket
-  --max-nodes <N>         Safety cap on explored nodes (default: 200000)
-  --time-limit-ms <MS>    Wall-clock cap in ms (default: 2500)
+  --max-nodes <N>         Safety cap on explored nodes (default: 2000000)
+  --time-limit-ms <MS>    Wall-clock cap in ms (default: 5000)
   --format <MODE>         Output format: dsl (default), human, json"
     );
 }
@@ -145,6 +145,18 @@ fn fmt_honey(value: f64) -> String {
         format!("{:.1}K", value / 1e3)
     } else {
         format!("{value:.0}")
+    }
+}
+
+fn fmt_elapsed(ns: u64) -> String {
+    if ns >= 1_000_000_000 {
+        format!("{:.2}s", ns as f64 / 1e9)
+    } else if ns >= 1_000_000 {
+        format!("{:.2}ms", ns as f64 / 1e6)
+    } else if ns >= 1_000 {
+        format!("{:.1}µs", ns as f64 / 1e3)
+    } else {
+        format!("{ns}ns")
     }
 }
 
@@ -271,33 +283,42 @@ fn cmd_solve(args: &[String]) -> Result<(), String> {
 
     let hive = decode_hive(hive_str).map_err(|e| e.to_string())?;
     let mut locked = parse_slot_mask(flag_value(args, "--lock"))?;
+    let mut reserved = HiveMask::EMPTY;
     let must_remove = parse_slot_mask(flag_value(args, "--remove"))? & !locked & hive.occupied_mask();
 
-    if !has_flag(args, "--allow-break-combos") {
-        for (_, mask, _) in catalog.find_active_disjoint(&hive, BSS_STAGGER) {
-            if !mask.intersects(must_remove) {
-                locked |= mask;
-            }
-        }
-    }
-
-    let replaceable = if has_flag(args, "--replace-all") {
-        hive.occupied_mask() & !locked
-    } else {
-        parse_slot_mask(flag_value(args, "--replace"))? & !locked
-    };
-    let effective_replaceable = (replaceable | must_remove) & !locked;
-    let desired_bees = parse_desired_bees(flag_value(args, "--bees"))?;
-
     let mut targets = Vec::new();
+    let mut target_ids: Vec<String> = Vec::new();
     if let Some(combos_str) = flag_value(args, "--combos") {
         for id in combos_str.split(',').map(str::trim).filter(|s| !s.is_empty()) {
             let def = catalog
                 .by_id(id)
                 .ok_or_else(|| format!("unknown combo id '{id}'"))?;
             targets.push(def);
+            target_ids.push(def.id.clone());
         }
     }
+
+    if !has_flag(args, "--allow-break-combos") {
+        for (combo, mask, _) in catalog.find_active_disjoint(&hive, BSS_STAGGER) {
+            if mask.intersects(must_remove) {
+                continue;
+            }
+            if target_ids.contains(&combo.id) {
+                locked |= mask;
+            } else {
+                reserved |= mask;
+            }
+        }
+    }
+
+    let hard_locked = locked | reserved;
+    let replaceable = if has_flag(args, "--replace-all") {
+        hive.occupied_mask() & !hard_locked
+    } else {
+        parse_slot_mask(flag_value(args, "--replace"))? & !hard_locked
+    };
+    let effective_replaceable = (replaceable | must_remove) & !hard_locked;
+    let desired_bees = parse_desired_bees(flag_value(args, "--bees"))?;
 
     let free_swappers: u64 = flag_value(args, "--free-swappers")
         .map(|s| s.parse().map_err(|_| format!("invalid --free-swappers '{s}'")))
@@ -313,11 +334,11 @@ fn cmd_solve(args: &[String]) -> Result<(), String> {
     let max_nodes: Option<u64> = flag_value(args, "--max-nodes")
         .map(|s| s.parse().map_err(|_| format!("invalid --max-nodes '{s}'")))
         .transpose()?
-        .or(Some(200_000));
+        .or(Some(2_000_000));
     let time_limit_ms: Option<u64> = flag_value(args, "--time-limit-ms")
         .map(|s| s.parse().map_err(|_| format!("invalid --time-limit-ms '{s}'")))
         .transpose()?
-        .or(Some(2_500));
+        .or(Some(5_000));
 
     let budget = PlayerBudget {
         free_swappers,
@@ -330,6 +351,7 @@ fn cmd_solve(args: &[String]) -> Result<(), String> {
         target_combos: targets,
         desired_bees,
         locked_slots: locked,
+        reserved_slots: reserved,
         replaceable_slots: replaceable,
         must_remove_slots: must_remove,
         budget,
@@ -340,7 +362,7 @@ fn cmd_solve(args: &[String]) -> Result<(), String> {
     })
     .map_err(|e| e.to_string())?;
 
-    let after = simulate_plan(&hive, &sol.actions, locked, effective_replaceable)
+    let after = simulate_plan(&hive, &sol.actions, hard_locked, effective_replaceable)
         .map_err(|e| format!("INTERNAL VERIFY FAILED: {e}"))?;
     for p in &sol.placements {
         let def = catalog.by_id(&p.combo_id).unwrap();
@@ -356,7 +378,7 @@ fn cmd_solve(args: &[String]) -> Result<(), String> {
     match format {
         "dsl" => {
             println!(
-                "OK swaps={} tickets={} rj={:.0} honey={} total={} mut={} nodes={} partial={}",
+                "OK swaps={} tickets={} rj={:.0} honey={} total={} mut={} nodes={} time={} partial={}",
                 sol.cost.swaps_used,
                 sol.cost.swapper_tickets,
                 sol.cost.expected_rj.round(),
@@ -364,6 +386,7 @@ fn cmd_solve(args: &[String]) -> Result<(), String> {
                 fmt_honey(sol.cost.total_honey_equiv),
                 sol.cost.mutations_needed,
                 sol.nodes_explored,
+                fmt_elapsed(sol.elapsed_ns),
                 sol.timed_out
             );
             for p in &sol.placements {
@@ -390,8 +413,7 @@ fn cmd_solve(args: &[String]) -> Result<(), String> {
             println!("AFTER {after_dsl}");
         }
         "human" => {
-            let tag = if sol.timed_out { "BEST WITHIN LIMIT" } else { "OPTIMAL" };
-            println!("=== Plan ({tag}, VERIFIED) ===");
+            println!("=== Plan (VERIFIED · {}) ===", fmt_elapsed(sol.elapsed_ns));
             println!(
                 "Swappers: {} ({} tickets) | Expected RJ: {:.0} ({}) | Total equiv: {} | Nodes: {}",
                 sol.cost.swaps_used,
@@ -440,6 +462,7 @@ fn cmd_solve(args: &[String]) -> Result<(), String> {
                 "ok": true,
                 "verified": true,
                 "timed_out": sol.timed_out,
+                "elapsed_ns": sol.elapsed_ns,
                 "cost": {
                     "swaps_used": sol.cost.swaps_used,
                     "swapper_tickets": sol.cost.swapper_tickets,
@@ -531,7 +554,7 @@ fn cmd_stdio(args: &[String]) -> Result<(), String> {
     let dir = data_dir(args);
     let stdin = io::stdin();
     let mut stdout = io::stdout();
-    writeln!(stdout, "READY buttybuilder/0.3").map_err(|e| e.to_string())?;
+    writeln!(stdout, "READY buttybuilder/0.4").map_err(|e| e.to_string())?;
     stdout.flush().map_err(|e| e.to_string())?;
 
     for line in stdin.lock().lines() {

@@ -9,8 +9,9 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use bss_core::{
-    Action, BSS_STAGGER, BeeId, ComboCatalog, DesiredBee, EconomyData, HiveMask, PlayerBudget,
-    SolveRequest, decode_hive, decode_plan, encode_hive, parse_slot, simulate_plan, solve,
+    Action, BSS_STAGGER, BeeId, ComboCatalog, DesiredBee, EconomyData, Hive, HiveMask,
+    PlayerBudget, SolveRequest, decode_hive, decode_plan, encode_hive, parse_slot, simulate_plan,
+    solve,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -105,8 +106,35 @@ fn fmt_honey(value: f64) -> String {
     }
 }
 
+fn fmt_elapsed(ns: u64) -> String {
+    if ns >= 1_000_000_000 {
+        format!("{:.2}s", ns as f64 / 1e9)
+    } else if ns >= 1_000_000 {
+        format!("{:.2}ms", ns as f64 / 1e6)
+    } else if ns >= 1_000 {
+        format!("{:.1}µs", ns as f64 / 1e3)
+    } else {
+        format!("{ns}ns")
+    }
+}
+
 fn default_true() -> bool {
     true
+}
+
+fn active_matches_json(catalog: &ComboCatalog, hive: &Hive) -> Vec<serde_json::Value> {
+    catalog
+        .find_active_disjoint(hive, BSS_STAGGER)
+        .into_iter()
+        .map(|(combo, _, slots)| {
+            json!({
+                "id": combo.id,
+                "name": combo.name,
+                "bonus": combo.bonus,
+                "slots": slots.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+            })
+        })
+        .collect()
 }
 
 async fn get_meta(State(state): State<Arc<AppState>>) -> impl IntoResponse {
@@ -169,19 +197,7 @@ async fn post_scan(
         Ok(h) => h,
         Err(e) => return bad_request(e.to_string()),
     };
-    let matches: Vec<_> = state
-        .catalog
-        .find_active_disjoint(&hive, BSS_STAGGER)
-        .into_iter()
-        .map(|(combo, _, slots)| {
-            json!({
-                "id": combo.id,
-                "name": combo.name,
-                "bonus": combo.bonus,
-                "slots": slots.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
-            })
-        })
-        .collect();
+    let matches = active_matches_json(&state.catalog, &hive);
     Json(json!({ "ok": true, "matches": matches })).into_response()
 }
 
@@ -331,26 +347,36 @@ async fn post_solve(
     let replace_all_unlocked = req.replace_all_unlocked;
     let replaceable_slots_raw = req.replaceable_slots;
     let preserve_existing_combos = req.preserve_existing_combos;
-    let max_nodes = req.max_nodes.or(Some(250_000));
-    let time_limit_ms = req.time_limit_ms.or(Some(2_500));
+    let max_nodes = req.max_nodes.or(Some(2_000_000));
+    let time_limit_ms = req.time_limit_ms.or(Some(5_000));
     let state_bg = Arc::clone(&state);
 
     let result = tokio::task::spawn_blocking(move || {
         let mut locked = user_locked;
+        let mut reserved = HiveMask::EMPTY;
+
         if preserve_existing_combos {
-            for (_, mask, _) in state_bg.catalog.find_active_disjoint(&hive, BSS_STAGGER) {
-                if !mask.intersects(must_remove) {
+            for (combo, mask, _) in state_bg.catalog.find_active_disjoint(&hive, BSS_STAGGER) {
+                if mask.intersects(must_remove) {
+                    continue;
+                }
+                if combo_ids.contains(&combo.id) {
+                    // Already active target combo: keep it in place at 0 cost.
                     locked |= mask;
+                } else {
+                    // Other active combo: STRICTLY RESERVE so NO new target combo can share its bees!
+                    reserved |= mask;
                 }
             }
         }
 
+        let hard_locked = locked | reserved;
         let replaceable = if replace_all_unlocked {
-            hive.occupied_mask() & !locked
+            hive.occupied_mask() & !hard_locked
         } else {
-            parse_slots_mask(&replaceable_slots_raw)? & !locked
+            parse_slots_mask(&replaceable_slots_raw)? & !hard_locked
         };
-        let effective_replaceable = (replaceable | must_remove) & !locked;
+        let effective_replaceable = (replaceable | must_remove) & !hard_locked;
 
         let mut targets = Vec::with_capacity(combo_ids.len());
         for id in &combo_ids {
@@ -366,6 +392,7 @@ async fn post_solve(
             target_combos: targets,
             desired_bees,
             locked_slots: locked,
+            reserved_slots: reserved,
             replaceable_slots: replaceable,
             must_remove_slots: must_remove,
             budget,
@@ -376,12 +403,12 @@ async fn post_solve(
         })
         .map_err(|e| e.to_string())?;
 
-        let after = simulate_plan(&hive, &sol.actions, locked, effective_replaceable)
+        let after = simulate_plan(&hive, &sol.actions, hard_locked, effective_replaceable)
             .map_err(|e| format!("verification failed: {e}"))?;
 
         let mut dsl_lines = Vec::with_capacity(sol.actions.len() + sol.placements.len() + 3);
         dsl_lines.push(format!(
-            "OK swaps={} tickets={} rj={:.0} honey={} total={} mut={} nodes={} partial={}",
+            "OK swaps={} tickets={} rj={:.0} honey={} total={} mut={} nodes={} time={} partial={}",
             sol.cost.swaps_used,
             sol.cost.swapper_tickets,
             sol.cost.expected_rj.round(),
@@ -389,6 +416,7 @@ async fn post_solve(
             fmt_honey(sol.cost.total_honey_equiv),
             sol.cost.mutations_needed,
             sol.nodes_explored,
+            fmt_elapsed(sol.elapsed_ns),
             sol.timed_out
         ));
         for p in &sol.placements {
@@ -415,32 +443,25 @@ async fn post_solve(
         let after_dsl = encode_hive(&after);
         dsl_lines.push(format!("AFTER {after_dsl}"));
 
+        // Compute exact active combos at step -1 AND after every single step i.
+        let initial_matches = active_matches_json(&state_bg.catalog, &hive);
         let mut step_hives = Vec::with_capacity(sol.actions.len());
+        let mut step_matches = Vec::with_capacity(sol.actions.len());
         for i in 1..=sol.actions.len() {
-            let snap = simulate_plan(&hive, &sol.actions[..i], locked, effective_replaceable)
+            let snap = simulate_plan(&hive, &sol.actions[..i], hard_locked, effective_replaceable)
                 .map_err(|e| e.to_string())?;
+            step_matches.push(active_matches_json(&state_bg.catalog, &snap));
             step_hives.push(encode_hive(&snap));
         }
 
-        // Compute disjoint active combos in the FINAL hive so UI shows ALL active combos cleanly.
-        let final_matches: Vec<_> = state_bg
-            .catalog
-            .find_active_disjoint(&after, BSS_STAGGER)
-            .into_iter()
-            .map(|(combo, _, slots)| {
-                json!({
-                    "id": combo.id,
-                    "name": combo.name,
-                    "bonus": combo.bonus,
-                    "slots": slots.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
-                })
-            })
-            .collect();
+        let final_matches = active_matches_json(&state_bg.catalog, &after);
 
         Ok::<_, String>(json!({
             "ok": true,
             "verified": true,
             "timed_out": sol.timed_out,
+            "elapsed_ns": sol.elapsed_ns,
+            "elapsed_label": fmt_elapsed(sol.elapsed_ns),
             "cost": {
                 "swaps_used": sol.cost.swaps_used,
                 "swapper_tickets": sol.cost.swapper_tickets,
@@ -455,6 +476,8 @@ async fn post_solve(
                 "name": p.combo_name,
                 "slots": p.slots.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
             })).collect::<Vec<_>>(),
+            "initial_matches": initial_matches,
+            "step_matches": step_matches,
             "final_matches": final_matches,
             "actions": sol.actions.iter().map(action_to_dto).collect::<Vec<_>>(),
             "remaining_removals": sol.remaining_removals.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
@@ -524,19 +547,7 @@ async fn post_verify(
         Ok(h) => h,
         Err(e) => return bad_request(e),
     };
-    let matches: Vec<_> = state
-        .catalog
-        .find_active_disjoint(&after, BSS_STAGGER)
-        .into_iter()
-        .map(|(combo, _, slots)| {
-            json!({
-                "id": combo.id,
-                "name": combo.name,
-                "bonus": combo.bonus,
-                "slots": slots.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
-            })
-        })
-        .collect();
+    let matches = active_matches_json(&state.catalog, &after);
 
     Json(json!({
         "ok": true,
