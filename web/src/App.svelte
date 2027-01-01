@@ -10,9 +10,11 @@
     slotKey
   } from './lib/dsl';
   import type {
-    AutoReplaceRarity,
+    AdviceVerdict,
+    AdviseResponse,
     BeeMeta,
     BeeSlot,
+    ComboAdviceOptionDto,
     ComboMeta,
     DesiredBeeInput,
     MetaResponse,
@@ -87,6 +89,15 @@
     Colorless: '#e9ecef'
   };
 
+  const VERDICT_LABEL: Record<AdviceVerdict, string> = {
+    active: 'Уже активен',
+    ideal: 'Только мутации',
+    safe: 'Безопасно (дубли)',
+    moderate: 'Средне',
+    risky: 'Опасно (уник. ★)',
+    critical: 'Критично (Event)'
+  };
+
   const MUTATIONS = [
     { code: '', label: 'Без мутации', color: '#ffffff' },
     { code: 'b', label: 'Ability Rate', color: '#b8a5ed' },
@@ -126,7 +137,7 @@
     isLocked: boolean;
     isRep: boolean;
     isMustRm: boolean;
-    isSuggested: boolean;
+    adviceColor: string | null;
     comboTint: string | null;
     comboName: string | null;
     comboBonus: string | null;
@@ -242,7 +253,7 @@
   let replaceable = $state<Set<string>>(new Set());
   let mustRemove = $state<Set<string>>(new Set());
 
-  let tab = $state<'bees' | 'goals' | 'plan' | 'saves'>('bees');
+  let tab = $state<'bees' | 'goals' | 'advisor' | 'plan' | 'saves'>('bees');
   let tool = $state<'paint' | 'lock' | 'replace' | 'remove'>('paint');
 
   let brushBee = $state('BY');
@@ -263,6 +274,10 @@
   let removeCount = $state(1);
   let removeBees = $state<RemoveBeeInput[]>([]);
 
+  let showRjPicker = $state(false);
+  let rjSearch = $state('');
+  let rjCount = $state(1);
+
   let comboSearch = $state('');
   let comboFilter = $state<ComboFilter>('all');
   let selectedCombos = $state<Set<string>>(new Set());
@@ -270,9 +285,13 @@
   let availableSwappers = $state(0);
   let priorityMode = $state<PriorityMode>('balanced');
   let preserveExisting = $state(true);
-  let autoReplaceMaxRarity = $state<AutoReplaceRarity>('Epic');
-  let protectGifted = $state(true);
-  let protectMutated = $state(true);
+
+  // Advisor state
+  let advisorSearch = $state('');
+  let advisorComboId = $state('');
+  let advisorLoading = $state(false);
+  let advisorResult = $state<AdviseResponse | null>(null);
+  let previewAdviceIdx = $state<number | null>(null);
 
   let solving = $state(false);
   let errorMsg = $state('');
@@ -371,8 +390,7 @@
 
   function goToStep(next: number) {
     if (!solveResult) return;
-    const clamped = Math.max(-1, Math.min(solveResult.actions.length - 1, next));
-    stepIndex = clamped;
+    stepIndex = Math.max(-1, Math.min(solveResult.actions.length - 1, next));
     animNonce++;
   }
 
@@ -382,16 +400,10 @@
       stopAutoPlay();
       return;
     }
-    if (stepIndex >= solveResult.actions.length - 1) {
-      goToStep(-1);
-    }
+    if (stepIndex >= solveResult.actions.length - 1) goToStep(-1);
     playing = true;
     playTimer = window.setInterval(() => {
-      if (!solveResult) {
-        stopAutoPlay();
-        return;
-      }
-      if (stepIndex >= solveResult.actions.length - 1) {
+      if (!solveResult || stepIndex >= solveResult.actions.length - 1) {
         stopAutoPlay();
         return;
       }
@@ -426,10 +438,6 @@
     return solveResult.final_matches ?? [];
   });
 
-  let suggestedSlotSet = $derived(
-    new Set((solveResult?.suggested_removals ?? []).map((sr) => sr.slot))
-  );
-
   let hiveStats = $derived.by(() => {
     let total = 0;
     let gifted = 0;
@@ -452,7 +460,6 @@
     return { total, gifted, giftedTypes: giftedTypes.size, types: types.size, mutated };
   });
 
-  // Live composition breakdown of `activeGrid` (e.g., Buoyant x16, Tadpole x12...)
   let hiveComposition = $derived.by((): CompositionItem[] => {
     const map = new Map<string, { total: number; gifted: number }>();
     for (let r = 0; r < HIVE_ROWS; r++) {
@@ -466,16 +473,10 @@
       }
     }
     return Array.from(map.entries())
-      .map(([code, v]) => ({
-        code,
-        name: shortBeeName(code),
-        total: v.total,
-        gifted: v.gifted
-      }))
+      .map(([code, v]) => ({ code, name: shortBeeName(code), total: v.total, gifted: v.gifted }))
       .sort((a, b) => b.total - a.total || b.gifted - a.gifted || a.name.localeCompare(b.name));
   });
 
-  // Counts currently in editable `grid` for the Remove-by-Type picker
   let ownedCountByBee = $derived.by(() => {
     const map = new Map<string, { total: number; gifted: number }>();
     for (let r = 0; r < HIVE_ROWS; r++) {
@@ -486,6 +487,28 @@
         cur.total++;
         if (bs.gifted) cur.gifted++;
         map.set(bs.bee, cur);
+      }
+    }
+    return map;
+  });
+
+  // Preview colors on hive when hovering/selecting an option in the Advisor tab
+  let adviceHighlightBySlot = $derived.by(() => {
+    const map = new Map<string, string>();
+    if (tab !== 'advisor' || !advisorResult || previewAdviceIdx === null) return map;
+    const opt = advisorResult.options[previewAdviceIdx];
+    if (!opt) return map;
+    const lostBySlot = new Map(opt.lost_bees.map((lb) => [lb.slot, lb]));
+    for (const s of opt.slots) {
+      const lb = lostBySlot.get(s);
+      if (!lb) {
+        map.set(s, '#38d98b'); // already matching / mutate-only
+      } else if (lb.is_event || lb.is_unique_gifted) {
+        map.set(s, '#ff5263'); // critical / unique gifted warning
+      } else if (lb.is_unique_species) {
+        map.set(s, '#ff9838'); // unique species
+      } else {
+        map.set(s, '#ffcf40'); // safe duplicate
       }
     }
     return map;
@@ -528,7 +551,7 @@
           isLocked: locked.has(key),
           isRep: !isPlaybackStep && replaceable.has(key),
           isMustRm: !isPlaybackStep && mustRemove.has(key),
-          isSuggested: solveResult !== null && stepIndex < 0 && suggestedSlotSet.has(key),
+          adviceColor: adviceHighlightBySlot.get(key) ?? null,
           comboTint: cm?.color ?? null,
           comboName: cm?.name ?? null,
           comboBonus: cm?.bonus ?? null,
@@ -648,13 +671,24 @@
       .sort((a, b) => RARITY_RANK[a.rarity] - RARITY_RANK[b.rarity] || a.name.localeCompare(b.name));
   });
 
-  // Remove-by-type picker lists only bees actually present in the current hive (sorted by count desc!).
+  let ownedList = $derived.by((): CompositionItem[] =>
+    Array.from(ownedCountByBee.entries())
+      .map(([code, v]) => ({ code, name: shortBeeName(code), total: v.total, gifted: v.gifted }))
+      .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))
+  );
+
   let filteredRemoveBees = $derived.by((): CompositionItem[] => {
     const q = removeSearch.trim().toLowerCase();
-    return Array.from(ownedCountByBee.entries())
-      .map(([code, v]) => ({ code, name: shortBeeName(code), total: v.total, gifted: v.gifted }))
-      .filter((item) => !q || item.name.toLowerCase().includes(q) || item.code.toLowerCase().includes(q))
-      .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+    return ownedList.filter(
+      (item) => !q || item.name.toLowerCase().includes(q) || item.code.toLowerCase().includes(q)
+    );
+  });
+
+  let filteredRjBees = $derived.by((): CompositionItem[] => {
+    const q = rjSearch.trim().toLowerCase();
+    return ownedList.filter(
+      (item) => !q || item.name.toLowerCase().includes(q) || item.code.toLowerCase().includes(q)
+    );
   });
 
   let comboViews = $derived.by((): ComboView[] => {
@@ -706,6 +740,11 @@
     });
   });
 
+  let filteredAdvisorCombos = $derived.by((): ComboView[] => {
+    const q = advisorSearch.trim().toLowerCase();
+    return comboViews.filter((cv) => !q || cv.searchText.includes(q)).slice(0, 18);
+  });
+
   let tooltipStyle = $derived.by(() => {
     const w = 240;
     const h = 150;
@@ -732,29 +771,28 @@
       selectedCombos: Array.from(selectedCombos),
       availableSwappers,
       priorityMode,
-      preserveExisting,
-      autoReplaceMaxRarity,
-      protectGifted,
-      protectMutated
+      preserveExisting
     };
   }
 
-  function applyBuild(b: SavedBuild) {
+  // Loads ONLY the hive (bees + levels + mutations + marks) by default so `Цели` NEVER get wiped!
+  function applyBuild(b: SavedBuild, includeGoals: boolean) {
     const parsed = decodeHive(b.hiveDsl);
     grid = parsed.map((row) => row.map((cell) => (cell ? { ...cell } : null)));
     hiveDslInput = encodeHive(grid);
     locked = new Set(b.locked ?? []);
     replaceable = new Set(b.replaceable ?? []);
     mustRemove = new Set(b.mustRemove ?? []);
-    desiredBees = (b.desiredBees ?? []).map((d) => ({ ...d }));
-    removeBees = (b.removeBees ?? []).map((r) => ({ ...r }));
-    selectedCombos = new Set(b.selectedCombos ?? []);
-    availableSwappers = clampInt(Number(b.availableSwappers) || 0, 0, 50);
-    priorityMode = b.priorityMode ?? 'balanced';
-    preserveExisting = b.preserveExisting ?? true;
-    autoReplaceMaxRarity = b.autoReplaceMaxRarity ?? 'Epic';
-    protectGifted = b.protectGifted ?? true;
-    protectMutated = b.protectMutated ?? true;
+    if (includeGoals) {
+      desiredBees = (b.desiredBees ?? []).map((d) => ({ ...d }));
+      removeBees = (b.removeBees ?? []).map((r) => ({ ...r }));
+      selectedCombos = new Set(b.selectedCombos ?? []);
+      availableSwappers = clampInt(Number(b.availableSwappers) || 0, 0, 50);
+      priorityMode = b.priorityMode ?? 'balanced';
+      preserveExisting = b.preserveExisting ?? true;
+    }
+    advisorResult = null;
+    previewAdviceIdx = null;
     resetPlayback();
     scheduleAutoScan(true);
   }
@@ -779,7 +817,7 @@
   function saveNamedBuild() {
     const raw = saveName.trim();
     const clean =
-      raw && !raw.startsWith('H1:') ? truncate(raw, 36) : `Сборка #${savedBuilds.length + 1}`;
+      raw && !raw.startsWith('H1:') ? truncate(raw, 36) : `Улей #${savedBuilds.length + 1}`;
     const snap = snapshotCurrentState(clean, true);
     const existing = savedBuilds.findIndex((s) => s.name.toLowerCase() === clean.toLowerCase());
     if (existing !== -1) {
@@ -791,15 +829,17 @@
     }
     saveName = '';
     persistSaves();
-    statusMsg = `Сохранено: ${clean}`;
+    statusMsg = `Сохранён улей: ${clean}`;
   }
 
-  function loadNamedBuild(b: SavedBuild) {
+  function loadNamedBuild(b: SavedBuild, includeGoals: boolean) {
     errorMsg = '';
     try {
-      applyBuild(b);
+      applyBuild(b, includeGoals);
       persistAutosave();
-      statusMsg = `Загружено: ${truncate(b.name, 32)}`;
+      statusMsg = includeGoals
+        ? `Загружены улей и цели: ${truncate(b.name, 28)}`
+        : `Загружен улей (цели сохранены): ${truncate(b.name, 28)}`;
     } catch (e) {
       errorMsg = String(e);
     }
@@ -829,9 +869,9 @@
     try {
       const text = await file.text();
       const parsed = JSON.parse(text) as SavedBuild;
-      applyBuild(parsed);
+      applyBuild(parsed, true);
       persistAutosave();
-      statusMsg = `Импортировано: ${truncate(file.name, 32)}`;
+      statusMsg = `Импортировано: ${truncate(file.name, 28)}`;
     } catch (err) {
       errorMsg = `Ошибка импорта JSON: ${err}`;
     } finally {
@@ -847,6 +887,8 @@
       mustRemove = new Set();
       replaceable = new Set();
       removeBees = [];
+      advisorResult = null;
+      previewAdviceIdx = null;
       resetPlayback();
       persistAutosave();
       scheduleAutoScan(true);
@@ -902,6 +944,87 @@
     scanTimer = window.setTimeout(() => {
       runLiveScan(silentInit);
     }, 90);
+  }
+
+  // Mark `count` bees of type `code` as green RJ directly on the hive (ungifted & lower lvl first!).
+  function markRjByType(code: string) {
+    const candidates: { key: string; tier: number; lvl: number }[] = [];
+    for (let r = 0; r < HIVE_ROWS; r++) {
+      for (let c = 0; c < HIVE_COLS; c++) {
+        const bs = grid[r][c];
+        const key = slotKey(c, r);
+        if (!bs || bs.bee !== code || locked.has(key) || replaceable.has(key)) continue;
+        const tier =
+          !bs.gifted && !bs.mutation ? 0 : !bs.gifted ? 1 : !bs.mutation ? 2 : 3;
+        candidates.push({ key, tier, lvl: bs.level ?? 0 });
+      }
+    }
+    candidates.sort((a, b) => a.tier - b.tier || a.lvl - b.lvl);
+    const take = candidates.slice(0, clampInt(rjCount, 1, 50));
+    if (take.length === 0) {
+      statusMsg = `Нет свободных пчёл типа ${shortBeeName(code)} для отметки RJ.`;
+      return;
+    }
+    const next = new Set(replaceable);
+    for (const c of take) next.add(c.key);
+    replaceable = next;
+    showRjPicker = false;
+    rjSearch = '';
+    resetPlayback();
+    persistAutosave();
+    statusMsg = `Отмечено RJ: ${take.map((t) => t.key).join(', ')}`;
+  }
+
+  async function runAdvise(comboId: string) {
+    errorMsg = '';
+    statusMsg = '';
+    advisorComboId = comboId;
+    advisorLoading = true;
+    previewAdviceIdx = null;
+    try {
+      const res = await fetch('/api/advise', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          hive_dsl: encodeHive(grid),
+          combo_id: comboId,
+          locked_slots: Array.from(locked),
+          preserve_existing_combos: preserveExisting,
+          limit: 12
+        })
+      });
+      const data: AdviseResponse = await res.json();
+      if (!data.ok) {
+        errorMsg = data.error ?? 'Не удалось подобрать варианты';
+        return;
+      }
+      advisorResult = data;
+      if (data.options.length > 0) previewAdviceIdx = 0;
+    } catch (e) {
+      errorMsg = String(e);
+    } finally {
+      advisorLoading = false;
+    }
+  }
+
+  function applyAdviceOption(opt: ComboAdviceOptionDto, runNow: boolean) {
+    if (!advisorResult) return;
+    const nextRep = new Set(replaceable);
+    for (const lb of opt.lost_bees) {
+      if (!locked.has(lb.slot)) nextRep.add(lb.slot);
+    }
+    replaceable = nextRep;
+
+    const nextCombos = new Set(selectedCombos);
+    nextCombos.add(advisorResult.combo_id);
+    selectedCombos = nextCombos;
+
+    persistAutosave();
+    if (runNow) {
+      runSolve();
+    } else {
+      statusMsg = `Отмечены RJ (${opt.lost_bees.length}) и добавлено комбо ${advisorResult.combo_name}.`;
+    }
   }
 
   function clearSlotMarks(key: string) {
@@ -1110,6 +1233,8 @@
     removeBees = [];
     liveCombos = [];
     lastComboKeys = new Set();
+    advisorResult = null;
+    previewAdviceIdx = null;
     resetPlayback();
     persistAutosave();
     statusMsg = 'Улей очищен.';
@@ -1126,6 +1251,8 @@
       'c1r1', 'c2r1', 'c3r1', 'c4r1', 'c5r1',
       'c1r2', 'c2r2', 'c3r2', 'c4r2', 'c5r2'
     ]);
+    advisorResult = null;
+    previewAdviceIdx = null;
     resetPlayback();
     persistAutosave();
     scheduleAutoScan(true);
@@ -1206,9 +1333,6 @@
           replaceable_slots: Array.from(replaceable),
           must_remove_slots: Array.from(mustRemove),
           preserve_existing_combos: preserveExisting,
-          auto_replace_max_rarity: autoReplaceMaxRarity,
-          protect_gifted: protectGifted,
-          protect_mutated: protectMutated,
           free_swappers: clampInt(availableSwappers, 0, 50),
           shop_swappers_bought: 0,
           ticket_honey_equiv: PRIORITY_TICKET_HONEY[priorityMode],
@@ -1251,7 +1375,7 @@
       const rawAuto = localStorage.getItem(STORAGE_AUTOSAVE);
       if (rawAuto) {
         const auto = JSON.parse(rawAuto) as SavedBuild;
-        applyBuild(auto);
+        applyBuild(auto, true);
       }
     } catch {
       // ignore corrupted local storage
@@ -1497,14 +1621,6 @@
                   />
                 {/if}
 
-                {#if cell.isSuggested}
-                  <polygon
-                    points={cell.clipPts}
-                    fill="rgba(255, 212, 59, 0.22)"
-                    pointer-events="none"
-                  />
-                {/if}
-
                 {#if cell.bs.level != null}
                   <text
                     x={cell.cx - 17}
@@ -1538,15 +1654,24 @@
                 {/if}
               {/if}
 
+              {#if cell.adviceColor}
+                <polygon
+                  points={cell.outerPts}
+                  fill={cell.adviceColor}
+                  fill-opacity="0.2"
+                  stroke={cell.adviceColor}
+                  stroke-width="3.6"
+                  stroke-linejoin="round"
+                  pointer-events="none"
+                />
+              {/if}
+
               {#if cell.isLocked}
                 <circle cx={cell.cx + 16} cy={cell.cy - 13} r="7" fill="#d9384a" stroke="#0c0e13" stroke-width="1.5" />
                 <text x={cell.cx + 16} y={cell.cy - 10} text-anchor="middle" font-size="8" font-weight="800" fill="#fff">L</text>
               {:else if cell.isMustRm}
                 <circle cx={cell.cx + 16} cy={cell.cy - 13} r="7" fill="#e67e22" stroke="#0c0e13" stroke-width="1.5" />
                 <text x={cell.cx + 16} y={cell.cy - 9.5} text-anchor="middle" font-size="10" font-weight="800" fill="#fff">×</text>
-              {:else if cell.isSuggested}
-                <circle cx={cell.cx + 16} cy={cell.cy - 13} r="6.5" fill="#ffd43b" stroke="#0c0e13" stroke-width="1.5" />
-                <text x={cell.cx + 16} y={cell.cy - 9.5} text-anchor="middle" font-size="9" font-weight="900" fill="#171203">?</text>
               {:else if cell.isRep}
                 <circle cx={cell.cx + 17} cy={cell.cy - 14} r="4.2" fill="#3bd186" stroke="#0c0e13" stroke-width="1.5" />
               {/if}
@@ -1751,7 +1876,6 @@
         {/if}
       </div>
 
-      <!-- Live active combos -->
       {#if displayedCombos.length > 0}
         <div class="active-combos-bar">
           {#each displayedCombos as combo, idx}
@@ -1771,7 +1895,6 @@
         </div>
       {/if}
 
-      <!-- Live Hive Composition breakdown -->
       {#if hiveComposition.length > 0}
         <div class="comp-bar">
           <div class="comp-head">
@@ -1826,6 +1949,9 @@
           {#if selectedCombos.size + desiredBees.length + removeBees.length > 0}
             <span class="tab-badge">{selectedCombos.size + desiredBees.length + removeBees.length}</span>
           {/if}
+        </button>
+        <button class={tab === 'advisor' ? 'tab active' : 'tab'} onclick={() => (tab = 'advisor')}>
+          Советник
         </button>
         <button class={tab === 'plan' ? 'tab active' : 'tab'} onclick={() => (tab = 'plan')}>
           План
@@ -2023,48 +2149,6 @@
             </div>
 
             <div class="setting-row">
-              <span>Авто-замена</span>
-              <div class="seg">
-                <button
-                  class={autoReplaceMaxRarity === 'none' ? 'active' : ''}
-                  onclick={() => {
-                    autoReplaceMaxRarity = 'none';
-                    persistAutosave();
-                  }}
-                >
-                  Выкл
-                </button>
-                <button
-                  class={autoReplaceMaxRarity === 'Rare' ? 'active' : ''}
-                  onclick={() => {
-                    autoReplaceMaxRarity = 'Rare';
-                    persistAutosave();
-                  }}
-                >
-                  Rare
-                </button>
-                <button
-                  class={autoReplaceMaxRarity === 'Epic' ? 'active' : ''}
-                  onclick={() => {
-                    autoReplaceMaxRarity = 'Epic';
-                    persistAutosave();
-                  }}
-                >
-                  Epic
-                </button>
-                <button
-                  class={autoReplaceMaxRarity === 'Legendary' ? 'active' : ''}
-                  onclick={() => {
-                    autoReplaceMaxRarity = 'Legendary';
-                    persistAutosave();
-                  }}
-                >
-                  Leg
-                </button>
-              </div>
-            </div>
-
-            <div class="setting-row">
               <span>Сохранять активные комбо</span>
               <button
                 class={preserveExisting ? 'toggle on' : 'toggle'}
@@ -2076,29 +2160,77 @@
                 {preserveExisting ? 'Да' : 'Нет'}
               </button>
             </div>
+          </div>
 
-            {#if autoReplaceMaxRarity !== 'none'}
-              <div class="setting-row">
-                <span>Защищать ★ и мутации</span>
-                <button
-                  class={protectGifted && protectMutated ? 'toggle on' : 'toggle'}
-                  onclick={() => {
-                    const next = !(protectGifted && protectMutated);
-                    protectGifted = next;
-                    protectMutated = next;
-                    persistAutosave();
-                  }}
-                >
-                  {protectGifted && protectMutated ? 'Да' : 'Нет'}
-                </button>
+          <!-- Mark RJ by bee type (lights up green dots directly on the hive!) -->
+          <div>
+            <div class="section-head">
+              <span>RJ по типу (отмечает на улье)</span>
+              <button
+                style="padding: 5px 11px; font-size: 12px;"
+                onclick={() => (showRjPicker = !showRjPicker)}
+              >
+                {showRjPicker ? 'Закрыть' : '+ Отметить RJ'}
+              </button>
+            </div>
+
+            {#if showRjPicker}
+              <div class="picker-popover">
+                <div class="row" style="margin-bottom: 8px;">
+                  <input
+                    class="search-input"
+                    type="search"
+                    placeholder="Найти пчелу из улья..."
+                    bind:value={rjSearch}
+                  />
+                  <div class="stepper">
+                    <button
+                      type="button"
+                      disabled={rjCount <= 1}
+                      onclick={() => (rjCount = clampInt(rjCount - 1, 1, 50))}
+                    >−</button>
+                    <input
+                      type="number"
+                      min="1"
+                      max="50"
+                      bind:value={rjCount}
+                      onblur={() => (rjCount = clampInt(rjCount, 1, 50))}
+                    />
+                    <button
+                      type="button"
+                      disabled={rjCount >= 50}
+                      onclick={() => (rjCount = clampInt(rjCount + 1, 1, 50))}
+                    >+</button>
+                  </div>
+                </div>
+                {#if filteredRjBees.length === 0}
+                  <div class="muted">В текущем улье нет подходящих пчёл.</div>
+                {:else}
+                  <div class="bee-grid" style="max-height: 190px;">
+                    {#each filteredRjBees as item (item.code)}
+                      <button class="bee-tile" onclick={() => markRjByType(item.code)}>
+                        <img class="bee-thumb" src={`/bees/${item.code}.png`} alt={item.name} loading="lazy" />
+                        <div style="min-width: 0;">
+                          <div class="bee-name">{item.name}</div>
+                          <div class="bee-sub">
+                            <span>есть {item.total}</span>
+                            {#if item.gifted > 0}
+                              <span style="color: var(--gold);">({item.gifted}★)</span>
+                            {/if}
+                          </div>
+                        </div>
+                      </button>
+                    {/each}
+                  </div>
+                {/if}
               </div>
             {/if}
           </div>
 
-          <!-- Remove by bee type (prefers ungifted first!) -->
+          <!-- Mandatory remove by bee type -->
           <div>
             <div class="section-head">
-              <span>Убрать по типу (сначала обычные)</span>
+              <span>Обязательно убрать по типу</span>
               <button
                 style="padding: 5px 11px; font-size: 12px;"
                 onclick={() => (showRemovePicker = !showRemovePicker)}
@@ -2368,6 +2500,158 @@
             </div>
           </div>
         </div>
+      {:else if tab === 'advisor'}
+        <div class="panel-body">
+          <div class="muted">
+            Выбери комбо — советник сравнит все позиции на твоём улье и покажет, кого выгоднее и безопаснее заменить (с защитой Event и уникальных ★).
+          </div>
+
+          <div class="row">
+            <input
+              class="search-input"
+              type="search"
+              placeholder="Найти комбо для анализа..."
+              bind:value={advisorSearch}
+            />
+          </div>
+
+          <div class="combo-grid" style="max-height: 205px;">
+            {#each filteredAdvisorCombos as cv (cv.meta.id)}
+              <button
+                class={advisorComboId === cv.meta.id ? 'combo-card selected' : 'combo-card'}
+                onclick={() => runAdvise(cv.meta.id)}
+              >
+                <svg class="combo-mini" viewBox={cv.viewBox}>
+                  <defs>
+                    {#each cv.miniCells as mc, idx}
+                      <clipPath id={`aclip-${cv.meta.id}-${idx}`}>
+                        <polygon points={mc.pts} />
+                      </clipPath>
+                    {/each}
+                  </defs>
+                  {#each cv.miniCells as mc, idx}
+                    <polygon
+                      points={mc.pts}
+                      fill="#202533"
+                      stroke={mc.gifted ? '#ffd43b' : '#424b63'}
+                      stroke-width={mc.gifted ? 1.8 : 1.2}
+                    />
+                    <image
+                      href={mc.img}
+                      x={mc.cx - 9.5}
+                      y={mc.cy - 9.5}
+                      width="19"
+                      height="19"
+                      preserveAspectRatio="xMidYMid slice"
+                      clip-path={`url(#aclip-${cv.meta.id}-${idx})`}
+                    />
+                  {/each}
+                </svg>
+                <div class="combo-info">
+                  <div class="combo-title">
+                    <span>{cv.meta.name}</span>
+                    {#if cv.hasGifted}<span style="color: #ffd43b;">★</span>{/if}
+                    {#if cv.reqMut}
+                      <span
+                        class="mono"
+                        style={`font-size: 10.5px; padding: 0 5px; border-radius: 4px; border: 1px solid ${cv.reqMutColor}; color: ${cv.reqMutColor};`}
+                      >#{cv.reqMut}</span>
+                    {/if}
+                  </div>
+                  {#if cv.meta.bonus}
+                    <div class="combo-bonus">{cv.meta.bonus}</div>
+                  {/if}
+                </div>
+              </button>
+            {/each}
+          </div>
+
+          {#if advisorLoading}
+            <div class="empty-state">Анализирую все позиции…</div>
+          {:else if advisorResult}
+            <div class="section-head" style="margin-bottom: 0;">
+              <span>{advisorResult.combo_name} — топ {advisorResult.options.length}</span>
+            </div>
+            {#if advisorResult.options.length === 0}
+              <div class="empty-state">
+                Нет свободных мест (все пересекаются с активными комбо или замками).
+              </div>
+            {:else}
+              <div class="advisor-list">
+                {#each advisorResult.options as opt, idx}
+                  <!-- svelte-ignore a11y_no_static_element_interactions -->
+                  <div
+                    class={previewAdviceIdx === idx ? 'advice-card active' : 'advice-card'}
+                    onmouseenter={() => (previewAdviceIdx = idx)}
+                    onclick={() => (previewAdviceIdx = idx)}
+                    onkeydown={() => (previewAdviceIdx = idx)}
+                  >
+                    <div class="advice-head">
+                      <div class="row" style="gap: 7px;">
+                        <span class={`verdict-pill ${opt.verdict}`}>
+                          {VERDICT_LABEL[opt.verdict]}
+                        </span>
+                        <span class="mono muted" style="font-size: 12px;">
+                          {opt.slots.join(' · ')}
+                        </span>
+                      </div>
+                      <span class="mono muted" style="font-size: 11.5px;">#{idx + 1}</span>
+                    </div>
+
+                    <div class="advice-metrics">
+                      <span>✓ совпало: <strong>{opt.exact_matches}</strong></span>
+                      {#if opt.mutate_only > 0}
+                        <span>MT: <strong>{opt.mutate_only}</strong></span>
+                      {/if}
+                      <span>заменить: <strong>{opt.cells_to_change}</strong></span>
+                      {#if opt.swappable_count > 0}
+                        <span style="color: #8bc9ff;">можно свап: <strong>{opt.swappable_count}</strong></span>
+                      {/if}
+                    </div>
+
+                    {#if opt.lost_bees.length > 0}
+                      <div class="lost-list">
+                        {#each opt.lost_bees as lb}
+                          <div class="lost-row">
+                            <div class="lost-left">
+                              <img src={iconUrl(lb.bee, lb.gifted) ?? `/bees/${lb.bee}.png`} alt={lb.bee} />
+                              <span class="mono muted">{lb.slot}</span>
+                              <span><strong>{shortBeeName(lb.bee)}{lb.gifted ? ' ★' : ''}</strong></span>
+                              <span class="muted">→ {shortBeeName(lb.target_bee)}{lb.target_gifted ? ' ★' : ''}</span>
+                            </div>
+                            <div class="row" style="gap: 4px;">
+                              {#if lb.is_event}
+                                <span class="risk-tag danger">EVENT!</span>
+                              {:else if lb.is_unique_gifted}
+                                <span class="risk-tag danger">УНИК. ★!</span>
+                              {:else if lb.is_unique_species}
+                                <span class="risk-tag warn">последний вид</span>
+                              {:else if lb.is_duplicate}
+                                <span class="risk-tag dup">дубль ({lb.gifted ? lb.gifted_in_hive : lb.total_in_hive})</span>
+                              {/if}
+                              {#if lb.can_swap_from_hive}
+                                <span class="risk-tag swap">свап</span>
+                              {/if}
+                            </div>
+                          </div>
+                        {/each}
+                      </div>
+                    {/if}
+
+                    <div class="row" style="justify-content: flex-end; gap: 7px;">
+                      <button onclick={() => applyAdviceOption(opt, false)}>
+                        Отметить RJ
+                      </button>
+                      <button class="primary" onclick={() => applyAdviceOption(opt, true)}>
+                        Посчитать план
+                      </button>
+                    </div>
+                  </div>
+                {/each}
+              </div>
+            {/if}
+          {/if}
+        </div>
       {:else if tab === 'plan'}
         <div class="panel-body">
           {#if !solveResult}
@@ -2428,24 +2712,6 @@
                       <img src={iconUrl(r.bee, r.gifted) ?? `/bees/${r.bee}.png`} alt={r.bee} />
                       <span class="mono" style="color: #ffca99;">{r.slot}</span>
                       <span>{shortBeeName(r.bee)}{r.gifted ? ' ★' : ''}</span>
-                    </div>
-                  {/each}
-                </div>
-              </div>
-            {/if}
-
-            {#if solveResult.suggested_removals && solveResult.suggested_removals.length > 0}
-              <div class="suggested-box">
-                <div class="suggested-head">
-                  Предложено заменить ({solveResult.suggested_removals.length})
-                </div>
-                <div class="suggested-chips">
-                  {#each solveResult.suggested_removals as sr}
-                    <div class="suggested-chip">
-                      <img src={iconUrl(sr.bee, sr.gifted) ?? `/bees/${sr.bee}.png`} alt={sr.bee} />
-                      <span class="mono" style="color: #ffe075;">{sr.slot}</span>
-                      <span>{shortBeeName(sr.bee)}</span>
-                      <span class="muted">~{fmtHoney(sr.bee_value_honey)}</span>
                     </div>
                   {/each}
                 </div>
@@ -2514,9 +2780,29 @@
         </div>
       {:else}
         <div class="panel-body">
+          <div class="settings-box">
+            <div class="section-head" style="margin-bottom: 0;">
+              <span>Сохранить текущий улей</span>
+              <span class="mono muted">{hiveStats.total} пчёл · {hiveStats.gifted} ★</span>
+            </div>
+            <div class="row">
+              <input
+                class="search-input"
+                type="text"
+                maxlength="36"
+                placeholder="Название (напр. Мой синий)..."
+                bind:value={saveName}
+              />
+              <button class="primary" onclick={saveNamedBuild}>Сохранить</button>
+            </div>
+            <div class="muted" style="font-size: 12px;">
+              «Улей» загрузит только пчёл (не сбросит текущие Цели). «+ Цели» подтянет и сохранённые цели.
+            </div>
+          </div>
+
           <div>
             <div class="section-head">
-              <span>Сохранённые ульи</span>
+              <span>Сохранённые ульи ({savedBuilds.length})</span>
               <div class="tool-group">
                 <button style="padding: 5px 10px; font-size: 12px;" onclick={exportJson}>
                   Экспорт
@@ -2534,31 +2820,33 @@
               </div>
             </div>
 
-            <div class="row" style="margin-bottom: 10px;">
-              <input
-                class="search-input"
-                type="text"
-                maxlength="36"
-                placeholder="Название сборки..."
-                bind:value={saveName}
-              />
-              <button class="primary" onclick={saveNamedBuild}>Сохранить</button>
-            </div>
-
             {#if savedBuilds.length === 0}
-              <div class="muted">Нет сохранённых сборок. Текущий улей автосохраняется.</div>
+              <div class="empty-state">
+                Пока нет сохранённых ульев. Текущий улей автосохраняется.
+              </div>
             {:else}
               <div class="save-list">
                 {#each savedBuilds as b (b.id)}
                   <div class="save-item">
                     <div style="min-width: 0; flex: 1;">
                       <div class="save-name">{b.name}</div>
-                      <div class="muted" style="font-size: 11.5px;">
-                        {b.beeCount ?? '?'} пчёл · {b.giftedCount ?? 0} ★ · {b.updatedAt}
+                      <div class="muted" style="font-size: 11.5px; display: flex; gap: 6px; flex-wrap: wrap;">
+                        <span>{b.beeCount ?? '?'} пчёл · {b.giftedCount ?? 0} ★</span>
+                        {#if (b.selectedCombos?.length ?? 0) + (b.desiredBees?.length ?? 0) > 0}
+                          <span class="save-goal-count">
+                            {(b.selectedCombos?.length ?? 0) + (b.desiredBees?.length ?? 0)} целей
+                          </span>
+                        {/if}
+                        <span>· {b.updatedAt}</span>
                       </div>
                     </div>
                     <div class="tool-group">
-                      <button onclick={() => loadNamedBuild(b)}>Загрузить</button>
+                      <button onclick={() => loadNamedBuild(b, false)}>Улей</button>
+                      {#if (b.selectedCombos?.length ?? 0) + (b.desiredBees?.length ?? 0) > 0}
+                        <button class="ghost" onclick={() => loadNamedBuild(b, true)} title="Загрузить и улей, и сохранённые цели">
+                          + Цели
+                        </button>
+                      {/if}
                       <button class="ghost icon-only" onclick={() => deleteNamedBuild(b.id)}>✕</button>
                     </div>
                   </div>
@@ -2629,8 +2917,6 @@
           <span class="tip-pill" style="border-color: #f05a68; color: #ffb0b9;">Замок</span>
         {:else if hoveredCell.isMustRm}
           <span class="tip-pill" style="border-color: #ff922b; color: #ffc68f;">Удалить</span>
-        {:else if hoveredCell.isSuggested}
-          <span class="tip-pill gold">Авто-замена</span>
         {:else if hoveredCell.isRep}
           <span class="tip-pill" style="border-color: #3bd186; color: #9df0c6;">Можно RJ</span>
         {/if}
