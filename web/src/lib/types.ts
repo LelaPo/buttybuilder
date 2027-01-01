@@ -68,12 +68,11 @@ export interface PlacedCombo {
   slots: string[];
 }
 
-export interface SuggestedRemovalDto {
+export interface RemovedBeeDto {
   slot: string;
   bee: string;
   gifted: boolean;
   mutation: string | null;
-  bee_value_honey: number;
 }
 
 export interface MutationTodoDto {
@@ -106,14 +105,12 @@ export interface SolveResponse {
     swapper_tickets: number;
     expected_rj: number;
     expected_rj_honey: number;
-    sacrifice_honey?: number;
     total_honey_equiv: number;
     mutations_needed: number;
   };
   nodes_explored: number;
   placements: PlacedCombo[];
-  removed_by_type?: SuggestedRemovalDto[];
-  suggested_removals?: SuggestedRemovalDto[];
+  removed_by_type?: RemovedBeeDto[];
   mutations_needed_list?: MutationTodoDto[];
   initial_matches?: PlacedCombo[];
   step_matches?: PlacedCombo[][];
@@ -132,8 +129,46 @@ export interface ScanResponse {
   error?: string;
 }
 
+export type AdviceVerdict = 'active' | 'ideal' | 'safe' | 'moderate' | 'risky' | 'critical';
+
+export interface LostBeeDto {
+  slot: string;
+  bee: string;
+  gifted: boolean;
+  mutation: string | null;
+  level: number | null;
+  target_bee: string;
+  target_gifted: boolean;
+  total_in_hive: number;
+  gifted_in_hive: number;
+  is_event: boolean;
+  is_unique_gifted: boolean;
+  is_unique_species: boolean;
+  is_duplicate: boolean;
+  can_swap_from_hive: boolean;
+}
+
+export interface ComboAdviceOptionDto {
+  slots: string[];
+  score: number;
+  verdict: AdviceVerdict;
+  exact_matches: number;
+  mutate_only: number;
+  cells_to_change: number;
+  swappable_count: number;
+  lost_bees: LostBeeDto[];
+}
+
+export interface AdviseResponse {
+  ok: boolean;
+  combo_id: string;
+  combo_name: string;
+  combo_bonus: string;
+  options: ComboAdviceOptionDto[];
+  error?: string;
+}
+
 export type PriorityMode = 'save_swappers' | 'balanced' | 'save_honey';
-export type AutoReplaceRarity = 'none' | 'Rare' | 'Epic' | 'Legendary';
 
 export interface SavedBuild {
   id: string;
@@ -151,7 +186,4 @@ export interface SavedBuild {
   availableSwappers: number;
   priorityMode: PriorityMode;
   preserveExisting: boolean;
-  autoReplaceMaxRarity?: AutoReplaceRarity;
-  protectGifted?: boolean;
-  protectMutated?: boolean;
 }

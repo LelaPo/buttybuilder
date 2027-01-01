@@ -9,9 +9,9 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use bss_core::{
-    Action, AutoReplacePolicy, BSS_STAGGER, BeeId, ComboCatalog, DesiredBee, EconomyData, Hive,
-    HiveMask, PlayerBudget, Rarity, RemoveBee, SolveRequest, decode_hive, decode_plan, encode_hive,
-    parse_slot, simulate_plan, solve,
+    Action, AdviceRequest, BSS_STAGGER, BeeId, ComboCatalog, DesiredBee, EconomyData, Hive,
+    HiveMask, PlayerBudget, RemoveBee, SolveRequest, advise_combo, decode_hive, decode_plan,
+    encode_hive, parse_slot, simulate_plan, solve,
 };
 use include_dir::{Dir, include_dir};
 use serde::{Deserialize, Serialize};
@@ -107,6 +107,7 @@ async fn main() {
         .route("/api/health", get(health))
         .route("/api/meta", get(get_meta))
         .route("/api/scan", post(post_scan))
+        .route("/api/advise", post(post_advise))
         .route("/api/solve", post(post_solve))
         .route("/api/verify", post(post_verify))
         .fallback(serve_embedded)
@@ -265,6 +266,93 @@ async fn post_scan(
 }
 
 #[derive(Deserialize)]
+struct AdviseApiRequest {
+    hive_dsl: String,
+    combo_id: String,
+    #[serde(default)]
+    locked_slots: Vec<String>,
+    #[serde(default = "default_true")]
+    preserve_existing_combos: bool,
+    #[serde(default)]
+    limit: Option<usize>,
+}
+
+async fn post_advise(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<AdviseApiRequest>,
+) -> Response {
+    let hive = match decode_hive(&req.hive_dsl) {
+        Ok(h) => h,
+        Err(e) => return bad_request(e.to_string()),
+    };
+    let Some(combo) = state.catalog.by_id(&req.combo_id) else {
+        return bad_request(format!("unknown combo id '{}'", req.combo_id));
+    };
+    let locked = match parse_slots_mask(&req.locked_slots) {
+        Ok(m) => m,
+        Err(e) => return bad_request(e),
+    };
+
+    let mut reserved = HiveMask::EMPTY;
+    if req.preserve_existing_combos {
+        for (active, mask, _) in state.catalog.find_active_disjoint(&hive, BSS_STAGGER) {
+            if active.id != combo.id {
+                reserved |= mask;
+            }
+        }
+    }
+
+    let options = advise_combo(&AdviceRequest {
+        hive: &hive,
+        combo,
+        locked_slots: locked,
+        reserved_slots: reserved,
+        stagger: BSS_STAGGER,
+        limit: req.limit.unwrap_or(12).clamp(1, 30),
+    });
+
+    let items: Vec<_> = options
+        .into_iter()
+        .map(|opt| {
+            json!({
+                "slots": opt.slots.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+                "score": opt.score,
+                "verdict": opt.verdict.code(),
+                "exact_matches": opt.exact_matches,
+                "mutate_only": opt.mutate_only,
+                "cells_to_change": opt.cells_to_change,
+                "swappable_count": opt.swappable_count,
+                "lost_bees": opt.lost_bees.iter().map(|lb| json!({
+                    "slot": lb.slot.to_string(),
+                    "bee": lb.bee.code(),
+                    "gifted": lb.gifted,
+                    "mutation": lb.mutation.map(|m| m.code()),
+                    "level": lb.level,
+                    "target_bee": lb.target_bee.code(),
+                    "target_gifted": lb.target_gifted,
+                    "total_in_hive": lb.total_in_hive,
+                    "gifted_in_hive": lb.gifted_in_hive,
+                    "is_event": lb.is_event,
+                    "is_unique_gifted": lb.is_unique_gifted,
+                    "is_unique_species": lb.is_unique_species,
+                    "is_duplicate": lb.is_duplicate,
+                    "can_swap_from_hive": lb.can_swap_from_hive,
+                })).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+
+    Json(json!({
+        "ok": true,
+        "combo_id": combo.id,
+        "combo_name": combo.name,
+        "combo_bonus": combo.bonus,
+        "options": items,
+    }))
+    .into_response()
+}
+
+#[derive(Deserialize)]
 struct DesiredBeeDto {
     bee: String,
     #[serde(default)]
@@ -297,12 +385,6 @@ struct SolveApiRequest {
     replace_all_unlocked: bool,
     #[serde(default = "default_true")]
     preserve_existing_combos: bool,
-    #[serde(default)]
-    auto_replace_max_rarity: Option<String>,
-    #[serde(default = "default_true")]
-    protect_gifted: bool,
-    #[serde(default = "default_true")]
-    protect_mutated: bool,
     #[serde(default)]
     free_swappers: u64,
     #[serde(default)]
@@ -406,20 +488,6 @@ async fn post_solve(
         Err(e) => return bad_request(e),
     };
 
-    let max_rarity = match req.auto_replace_max_rarity.as_deref() {
-        None | Some("") | Some("none") => None,
-        Some("Rare") | Some("rare") => Some(Rarity::Rare),
-        Some("Epic") | Some("epic") => Some(Rarity::Epic),
-        Some("Legendary") | Some("legendary") => Some(Rarity::Legendary),
-        Some("Mythic") | Some("mythic") => Some(Rarity::Mythic),
-        Some(other) => return bad_request(format!("unknown auto_replace_max_rarity '{other}'")),
-    };
-    let auto_replace = AutoReplacePolicy {
-        max_rarity,
-        protect_gifted: req.protect_gifted,
-        protect_mutated: req.protect_mutated,
-    };
-
     let mut desired_bees = Vec::with_capacity(req.desired_bees.len());
     for dto in req.desired_bees {
         let Some(bee) = BeeId::from_code(dto.bee.trim()) else {
@@ -446,7 +514,6 @@ async fn post_solve(
     let replace_all_unlocked = req.replace_all_unlocked;
     let replaceable_slots_raw = req.replaceable_slots;
     let preserve_existing_combos = req.preserve_existing_combos;
-    // Govern search by real 5s wall clock instead of cutting off early at 2M nodes!
     let max_nodes = req.max_nodes;
     let time_limit_ms = req.time_limit_ms.or(Some(5_000));
     let state_bg = Arc::clone(&state);
@@ -493,7 +560,6 @@ async fn post_solve(
             replaceable_slots: replaceable,
             must_remove_slots: must_remove,
             remove_bees,
-            auto_replace,
             budget,
             economy: &state_bg.economy,
             stagger: BSS_STAGGER,
@@ -536,15 +602,6 @@ async fn post_solve(
                 .join(",");
             dsl_lines.push(format!("DEL {rm}"));
         }
-        if !sol.suggested_removals.is_empty() {
-            let sug = sol
-                .suggested_removals
-                .iter()
-                .map(|sr| format!("{}({})", sr.slot, sr.bee.code()))
-                .collect::<Vec<_>>()
-                .join(",");
-            dsl_lines.push(format!("SUG {sug}"));
-        }
         for act in &sol.actions {
             dsl_lines.push(act.encode());
         }
@@ -584,7 +641,6 @@ async fn post_solve(
                 "swapper_tickets": sol.cost.swapper_tickets,
                 "expected_rj": sol.cost.expected_rj,
                 "expected_rj_honey": sol.cost.expected_rj_honey,
-                "sacrifice_honey": sol.cost.sacrifice_honey,
                 "total_honey_equiv": sol.cost.total_honey_equiv,
                 "mutations_needed": sol.cost.mutations_needed,
             },
@@ -599,14 +655,6 @@ async fn post_solve(
                 "bee": r.bee.code(),
                 "gifted": r.gifted,
                 "mutation": r.mutation.map(|m| m.code()),
-                "bee_value_honey": r.bee_value_honey,
-            })).collect::<Vec<_>>(),
-            "suggested_removals": sol.suggested_removals.iter().map(|sr| json!({
-                "slot": sr.slot.to_string(),
-                "bee": sr.bee.code(),
-                "gifted": sr.gifted,
-                "mutation": sr.mutation.map(|m| m.code()),
-                "bee_value_honey": sr.bee_value_honey,
             })).collect::<Vec<_>>(),
             "mutations_needed_list": sol.mutations_needed_list.iter().map(|mt| json!({
                 "slot": mt.slot.to_string(),
